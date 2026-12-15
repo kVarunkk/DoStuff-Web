@@ -36,7 +36,7 @@ export function Transcript({ feed, ready }: { feed: Feed; ready: boolean }) {
   return (
     <div className="relative min-h-0 flex-1">
       <div ref={box} role="log" aria-label="Transcript" aria-live="off" tabIndex={0}
-        className="h-full overflow-y-auto px-4 [overflow-anchor:none]"
+        className="relative h-full overflow-y-auto px-4 [overflow-anchor:none]"
         onScroll={(e) => {
           const { scrollHeight, scrollTop, clientHeight } = e.currentTarget
           const near = scrollHeight - scrollTop - clientHeight < NEAR_END_PX

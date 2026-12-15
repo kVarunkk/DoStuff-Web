@@ -128,6 +128,20 @@ test("cancel gives back what was queued, stop asks, and a message starts it agai
   await expect(page.getByText(/No sessions yet/)).toBeVisible()
 })
 
+test("in a long session only the transcript scrolls, not the page around it", async ({ page, login }) => {
+  await ready(page)
+  await startSession(page, login, "a long one")
+  await expect(transcript(page).getByText("Counted to 60.")).toBeVisible({ timeout: 30_000 })
+  await page.getByLabel("Message").fill("and a follow-up") // its label for screen readers is far down the transcript
+  await page.getByRole("button", { name: "Send" }).click()
+  await expect(transcript(page).getByText("Done. GET /health now answers 200.")).toBeVisible()
+  const scrolls = (selector: string) => page.locator(selector).evaluate((box) => box.scrollHeight - box.clientHeight)
+  expect(await scrolls("[role=log]")).toBeGreaterThan(100)
+  expect([await scrolls("main"), await scrolls("html")]).toEqual([0, 0])
+  await page.getByRole("button", { name: /changed file/i }).click()
+  expect([await scrolls("main"), await scrolls("html")]).toEqual([0, 0])
+})
+
 test("a session that fails says why", async ({ page, login }) => {
   await ready(page)
   await startSession(page, login, "break now")

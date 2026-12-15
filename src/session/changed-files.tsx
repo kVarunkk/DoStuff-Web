@@ -16,7 +16,7 @@ export function ChangedFiles({ id, files }: { id: string; files: UseQueryResult<
   const nothingYet = files.error instanceof ApiError && files.error.code === "workspace_unavailable"
   const space = nothingYet ? undefined : files.data
   return (
-    <section aria-label="Changed files" className="min-w-0 flex-1 overflow-y-auto px-4 py-4 lg:border-l">
+    <section aria-label="Changed files" className="relative min-w-0 flex-1 overflow-y-auto px-4 py-4 lg:border-l">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-semibold">Changed files</h2>
         <Button size="small" disabled={files.isFetching} onClick={() => void client.invalidateQueries({ queryKey: ["workspace", id] })}>

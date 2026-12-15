@@ -108,7 +108,7 @@ function LiveSession({ session }: { session: SessionDetail }) {
       <div className="flex min-h-0 flex-1">
         <section aria-label="Conversation" className={showFiles ? "hidden min-w-0 flex-1 flex-col lg:flex" : "flex min-w-0 flex-1 flex-col"}>
           <Transcript feed={feed} ready={ready} />
-          <div className="max-h-[70%] shrink-0 overflow-y-auto border-t px-4 py-3">
+          <div className="relative max-h-[70%] shrink-0 overflow-y-auto border-t px-4 py-3">
             <div className="mx-auto grid max-w-3xl gap-3">
               {connection === "signed_out"
                 ? <p>You're signed out. <a className="text-primary underline" href={signInUrl(`/sessions/${session.id}`)}>Sign in again</a> to go on watching.</p>
