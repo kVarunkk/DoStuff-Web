@@ -4,7 +4,8 @@ import { Page } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Confirm } from "@/components/ui/confirm"
 import { Field, Input } from "@/components/ui/field"
-import { ErrorNote, Loading } from "@/components/ui/notes"
+import { ErrorNote } from "@/components/ui/notes"
+import { RowsWaiting } from "@/components/ui/skeleton"
 import { useAction } from "@/lib/action"
 import { api, segment, sentence } from "@/lib/api"
 import { tokens } from "@/lib/queries"
@@ -27,14 +28,14 @@ export function TokensPage() {
         void reload()
       }} />}
       <section aria-labelledby="tokens-title">
-        <h2 id="tokens-title" className="text-lg font-semibold">Everything signed in as you</h2>
+        <h2 id="tokens-title" className="text-sm font-semibold">Everything signed in as you</h2>
         {list.error && <ErrorNote className="mt-3">{sentence(list.error)}</ErrorNote>}
-        {list.isPending && <Loading />}
-        <ul className="mt-3 divide-y border-y">
+        {list.isPending && <RowsWaiting className="mt-3" lines={["base", "sm"]} />}
+        <ul className="mt-3 empty:hidden divide-y overflow-hidden rounded-xl border bg-raised [&>li]:px-4">
           {list.data?.map((token) => (
             <li key={token.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="min-w-0">
-                <p className="font-semibold [overflow-wrap:anywhere]">{nameOf(token)}</p>
+                <p className="font-medium [overflow-wrap:anywhere]">{nameOf(token)}</p>
                 <p className="text-sm text-muted">
                   {KIND[token.kind]}, ends in <span className="font-mono">{token.last4}</span>. Made {day(token.created_at)}, {token.last_used_at ? `last used ${age(token.last_used_at)}` : "never used"}{token.expires_at && `, expires ${day(token.expires_at)}`}.
                 </p>
@@ -79,7 +80,7 @@ function CreateForm({ onMade }: { onMade: (token: { name: string; token: string 
         </Field>
       </div>
       <ErrorNote>{problem}</ErrorNote>
-      <div><Button type="submit" look="primary" disabled={busy || !name.trim()}>{busy ? "Creating…" : "Create token"}</Button></div>
+      <div><Button type="submit" look="primary" busy={busy} disabled={!name.trim()}>Create token</Button></div>
     </form>
   )
 }
@@ -87,7 +88,7 @@ function CreateForm({ onMade }: { onMade: (token: { name: string; token: string 
 function NewToken({ name, token, onClose }: { name: string; token: string; onClose: () => void }) {
   const [copied, setCopied] = useState("")
   return (
-    <section aria-labelledby="new-token" className="max-w-xl rounded-lg border-2 border-primary p-4">
+    <section aria-labelledby="new-token" className="max-w-xl rounded-xl border border-accent/60 bg-accent-wash p-4">
       <h2 id="new-token" className="font-semibold">Copy “{name}” now. It is shown once.</h2>
       <div className="mt-3 flex gap-2">
         <Input readOnly aria-label="The new token" value={token} autoComplete="off" className="font-mono" onFocus={(e) => e.target.select()} />

@@ -1,10 +1,10 @@
 import { useId, type ComponentProps, type ReactNode } from "react"
 import { cn } from "@/lib/cn"
 
-const box = "w-full rounded-md border border-border bg-background px-3 text-base sm:text-sm placeholder:text-muted disabled:opacity-60"
+const box = "w-full rounded-lg border bg-raised px-3 text-base sm:text-sm placeholder:text-muted hover:border-muted/50 disabled:opacity-60"
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
-  return <input className={cn(box, "h-10", className)} {...props} />
+  return <input className={cn(box, "h-10 sm:h-9", className)} {...props} />
 }
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
@@ -12,7 +12,7 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
 }
 
 export function Select({ className, ...props }: ComponentProps<"select">) {
-  return <select className={cn(box, "h-10 pr-8", className)} {...props} />
+  return <select className={cn(box, "h-10 pr-8 sm:h-9", className)} {...props} />
 }
 
 /** A label, its control and a line of help, tied together for screen readers. */
@@ -25,7 +25,7 @@ export function Field({ label, help, children }: {
   const helpId = `${id}-help`
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold">{label}</label>
+      <label htmlFor={id} className="text-sm font-medium">{label}</label>
       {children({ id, "aria-describedby": help ? helpId : undefined })}
       {help && <p id={helpId} className="text-sm text-muted">{help}</p>}
     </div>

@@ -3,8 +3,10 @@ import { RefreshCw } from "lucide-react"
 import { Link } from "react-router"
 import { Outside, Page } from "@/components/page"
 import { Button, buttonLook } from "@/components/ui/button"
-import { ErrorNote, Loading } from "@/components/ui/notes"
+import { ErrorNote } from "@/components/ui/notes"
+import { BoneLine, RowsWaiting } from "@/components/ui/skeleton"
 import { sentence } from "@/lib/api"
+import { cn } from "@/lib/cn"
 import { freshRepos, repos } from "@/lib/queries"
 
 export function ReposPage() {
@@ -17,28 +19,30 @@ export function ReposPage() {
       client.setQueryData(repos.queryKey, found)
       return found
     },
+    placeholderData: () => client.getQueryData(repos.queryKey), // what was known, until GitHub answers
     staleTime: 0, gcTime: 0, refetchOnWindowFocus: false,
   })
   return (
     <Page title="Repositories" intro="Where a session can work: the GitHub App is installed, and you can push."
       actions={
-        <div className="flex gap-2">
-          <Button disabled={list.isFetching} onClick={() => void list.refetch()}><RefreshCw aria-hidden className="size-4" />{list.isFetching ? "Refreshing…" : "Refresh"}</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button aria-busy={list.isFetching} disabled={list.isFetching} onClick={() => void list.refetch()}><RefreshCw aria-hidden className={cn("size-4", list.isFetching && "motion-safe:animate-spin")} />Refresh</Button>
+          {list.isPending && <span aria-hidden className={cn(buttonLook(), "invisible")}>Install on more repositories</span>}
           {list.data && <Outside href={list.data.install_url} className={buttonLook({ look: "primary" })}>Install on more repositories</Outside>}
         </div>
       }>
       {list.error && <ErrorNote>{sentence(list.error)}</ErrorNote>}
-      {list.isPending && <Loading>Asking GitHub…</Loading>}
+      {list.isPending && <div><BoneLine size="sm" className="w-24" /><RowsWaiting className="mt-2" rows={5} lines={["base"]} row="py-2.5" /></div>}
       {list.data?.installations.length === 0 && (
         <p>The GitHub App isn't installed anywhere yet. Install it on the repositories you want sessions to work on, then come back.</p>
       )}
       {list.data?.installations.map((installation) => (
         <section key={installation.id} aria-labelledby={`account-${installation.id}`}>
-          <h2 id={`account-${installation.id}`} className="text-lg font-semibold">{installation.account}</h2>
+          <h2 id={`account-${installation.id}`} className="text-sm font-semibold">{installation.account}</h2>
           {installation.repos.length === 0
             ? <p className="mt-2 text-muted">No repository here that you can push to.</p>
             : (
-              <ul className="mt-2 divide-y border-y">
+              <ul className="mt-2 divide-y overflow-hidden rounded-xl border bg-raised [&>li]:px-4">
                 {installation.repos.map((repo) => (
                   <li key={repo.full_name} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                     <span className="[overflow-wrap:anywhere]">

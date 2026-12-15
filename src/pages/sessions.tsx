@@ -7,7 +7,8 @@ import { Status, statusWord } from "@/components/status"
 import { Button, buttonLook } from "@/components/ui/button"
 import { Confirm } from "@/components/ui/confirm"
 import { Select } from "@/components/ui/field"
-import { ErrorNote, Loading } from "@/components/ui/notes"
+import { ErrorNote } from "@/components/ui/notes"
+import { RowsWaiting } from "@/components/ui/skeleton"
 import { api, segment, sentence } from "@/lib/api"
 import { sessions } from "@/lib/queries"
 import { age, cost, oneLine, safeHref } from "@/lib/text"
@@ -31,7 +32,7 @@ export function SessionsPage() {
       </label>
     }>
       {list.error && <ErrorNote>{sentence(list.error)}</ErrorNote>}
-      {list.isPending && <Loading />}
+      {list.isPending && <RowsWaiting rows={5} lines={["base", "small"]} row="py-3.5" />}
       {list.data && rows.length === 0 && (status
         ? <p>No session is {statusWord(status).toLowerCase()}.</p>
         : (
@@ -44,12 +45,12 @@ export function SessionsPage() {
           </div>
         ))}
       {rows.length > 0 && (
-        <ul className="divide-y border-y">
+        <ul className="divide-y overflow-hidden rounded-xl border bg-raised [&>li]:px-4">
           {rows.map((row) => <Row key={row.id} row={row} onDelete={() => setDeleting(row)} />)}
         </ul>
       )}
       {list.hasNextPage && (
-        <div><Button disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>{list.isFetchingNextPage ? "Loading…" : "Show more"}</Button></div>
+        <div><Button busy={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>Show more</Button></div>
       )}
       {deleting && (
         <Confirm title="Delete this session?" action="Delete session" onClose={() => setDeleting(null)}
@@ -69,19 +70,19 @@ function Row({ row, onDelete }: { row: Session; onDelete: () => void }) {
   const title = oneLine(row.title) || "Untitled session"
   const pr = safeHref(row.pr_url)
   return (
-    <li className="grid grid-cols-[1fr_auto] items-start gap-x-4 py-3">
+    <li className="group grid grid-cols-[1fr_auto] items-center gap-x-3 py-3 hover:bg-surface/50">
       <div className="min-w-0">
-        <Link to={`/sessions/${row.id}`} className="block truncate font-semibold hover:text-primary hover:underline">{title}</Link>
-        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+        <Link to={`/sessions/${row.id}`} className="block truncate font-medium hover:underline">{title}</Link>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.8125rem] text-muted">
           <span className="text-foreground"><Status status={row.status} /></span>
           <span className="[overflow-wrap:anywhere]">{row.repo}</span>
-          <span className="font-mono text-[0.8125rem] [overflow-wrap:anywhere]">{row.branch}</span>
+          <span className="hidden font-mono text-xs sm:inline">{row.branch}</span>
           {pr && <Outside href={pr}>Pull request</Outside>}
           {row.spent_usd > 0 && <span>{cost(row.spent_usd)}</span>}
           <time dateTime={row.created_at}>{age(row.created_at)}</time>
         </div>
       </div>
-      <Button look="quiet" size="small" aria-label={`Delete ${title}`} onClick={onDelete}><Trash2 aria-hidden className="size-4" /></Button>
+      <Button look="quiet" size="icon" aria-label={`Delete ${title}`} onClick={onDelete}><Trash2 aria-hidden className="size-4" /></Button>
     </li>
   )
 }

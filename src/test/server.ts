@@ -20,7 +20,7 @@ export const REPOS = {
 }
 
 export function fakeServer(routes: Record<string, Reply> = {}) {
-  const all: Record<string, Reply> = { "GET /auth/check": undefined, "GET /me": USER, "GET /me/repos": REPOS, ...routes }
+  const all: Record<string, Reply> = { "GET /auth/check": undefined, "GET /me": USER, "GET /me/repos": REPOS, "GET /sessions": { sessions: [] }, ...routes }
   const asked: { route: string; url: URL; body: unknown }[] = []
   const fetch = vi.fn(async (input: string | URL | Request, init: RequestInit = {}) => {
     const url = new URL(String(input), "http://localhost")

@@ -15,7 +15,7 @@ export function RepoPicker({ value, onChange, help }: { value: string; onChange:
     <>
       <Field label="Repository" help={help}>
         {(ids) => (
-          <Input {...ids} list={listId} required value={value} placeholder={list.isPending ? "Loading your repositories…" : "owner/name"}
+          <Input {...ids} list={listId} required value={value} placeholder="owner/name"
             autoComplete="off" autoCapitalize="off" spellCheck={false}
             onChange={(e) => onChange(e.target.value, all.find((repo) => repo.full_name.toLowerCase() === e.target.value.trim().toLowerCase()))} />
         )}

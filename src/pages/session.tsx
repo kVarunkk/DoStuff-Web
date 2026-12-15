@@ -1,22 +1,26 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { FileDiff, GitPullRequest, Power } from "lucide-react"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { useParams, useSearchParams } from "react-router"
 import { Outside, usePageTitle } from "@/components/page"
+import { MenuButton } from "@/components/shell"
 import { Status } from "@/components/status"
-import { Button } from "@/components/ui/button"
+import { Button, buttonLook } from "@/components/ui/button"
 import { Confirm } from "@/components/ui/confirm"
-import { ErrorNote, Loading } from "@/components/ui/notes"
+import { ErrorNote } from "@/components/ui/notes"
 import { ApiError, sentence, signInUrl } from "@/lib/api"
 import { useAuthProblem } from "@/lib/auth"
 import { session as sessionQuery, workspace as workspaceQuery } from "@/lib/queries"
-import { cost, count, oneLine, plural, safeHref } from "@/lib/text"
+import { cost, count, oneLine, safeHref } from "@/lib/text"
 import type { Answer, SessionDetail } from "@/lib/types"
 import { ChangedFiles } from "@/session/changed-files"
 import { Composer } from "@/session/composer"
 import { caughtUp, ENDED, STARTING } from "@/session/feed"
 import { PullRequestForm } from "@/session/pull-request"
 import { QuestionCard } from "@/session/question-card"
+import { SessionWaiting } from "@/session/skeleton"
 import { SessionStore } from "@/session/store"
+import { Tasks } from "@/session/tasks"
 import { Transcript } from "@/session/transcript"
 import { NotFound } from "./not-found"
 
@@ -28,7 +32,8 @@ export function SessionPage() {
   if (detail.error instanceof ApiError && [404, 422].includes(detail.error.status)) {
     return <NotFound what="There is no such session, or it isn't yours." />
   }
-  return <div className="mx-auto max-w-4xl px-4">{detail.error ? <ErrorNote className="mt-8">{sentence(detail.error)}</ErrorNote> : <Loading />}</div>
+  if (!detail.error) return <SessionWaiting />
+  return <div className="px-2 py-2"><MenuButton /><ErrorNote className="mx-auto mt-8 max-w-3xl">{sentence(detail.error)}</ErrorNote></div>
 }
 
 function LiveSession({ session }: { session: SessionDetail }) {
@@ -43,6 +48,9 @@ function LiveSession({ session }: { session: SessionDetail }) {
   usePageTitle(title)
 
   // What isn't in the stream (the cost as the server counts it, the files) is read again when a turn ends
+  useEffect(() => {
+    void client.invalidateQueries({ queryKey: ["sessions"] }) // the sidebar shows the same status
+  }, [client, feed.status])
   const ends = `${feed.turnsDone} ${feed.status}`
   useEffect(() => {
     if (!ready) return
@@ -57,6 +65,7 @@ function LiveSession({ session }: { session: SessionDetail }) {
   const prItem = feed.items.findLast((item) => item.kind === "pr")
   const pr = safeHref(prItem?.kind === "pr" ? prItem.url : session.pr_url)
   const canOpenPr = !pr && files.data?.pushed === true && files.data.ahead > 0
+  const changed = files.data?.files.length ?? 0
   const tokens = feed.tokensIn + feed.tokensOut
   const usd = Math.max(feed.usd, session.spent_usd)
 
@@ -70,54 +79,59 @@ function LiveSession({ session }: { session: SessionDetail }) {
   if (connection === "gone") return <NotFound what="This session was deleted." />
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <h1 className="min-w-0 flex-1 basis-60 truncate text-lg font-semibold">{title}</h1>
-          <div className="flex flex-wrap gap-2">
-            {pr && (
-              <Outside href={pr} className="self-center text-sm font-semibold text-primary underline underline-offset-2">
-                Pull request{prItem?.kind === "pr" ? ` #${prItem.number}` : ""}
-              </Outside>
-            )}
-            {canOpenPr && (
-              <Button size="small" look="primary" aria-expanded={asking === "pr"} onClick={() => setAsking(asking === "pr" ? null : "pr")}>
-                Open pull request
-              </Button>
-            )}
-            <Button size="small" aria-pressed={showFiles} onClick={() => setQuery(showFiles ? {} : { view: "files" }, { replace: true })}>
-              {files.data?.files.length ? plural(files.data.files.length, "changed file") : "Changed files"}
-            </Button>
-            {!ENDED.includes(feed.status) && <Button size="small" look="danger" onClick={() => setAsking("stop")}>Stop session</Button>}
+      <header className="shrink-0 border-b px-2 py-2 lg:px-4">
+        <div className="flex items-center gap-1.5">
+          <MenuButton />
+          <div className="min-w-0 flex-1 max-lg:pl-1">
+            <h1 className="truncate text-[0.9375rem] font-semibold">{title}</h1>
+            <div className="flex items-center gap-x-3 overflow-hidden text-xs whitespace-nowrap text-muted">
+              <span className="text-foreground">
+                {STARTING.includes(feed.status) ? "Sandbox starting…" : <Status status={feed.status} />}
+              </span>
+              {connection === "reconnecting" && <span role="status" className="font-medium text-warn">Reconnecting…</span>}
+              <span className="min-w-0 truncate">{session.repo}</span>
+              <span className="hidden min-w-0 truncate font-mono md:inline">{session.branch}</span>
+              <span className="hidden min-w-0 truncate xl:inline">{session.model}</span>
+              {tokens > 0 && <span className="hidden sm:inline">{count(tokens)} tokens</span>}
+              {usd > 0 && <span className="max-sm:hidden">{cost(usd)}</span>}
+            </div>
           </div>
-        </div>
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
-          <span className="text-foreground">
-            {STARTING.includes(feed.status) ? "Sandbox starting…" : <Status status={feed.status} />}
-          </span>
-          {connection === "reconnecting" && <span role="status" className="font-semibold text-warn">Reconnecting…</span>}
-          <span className="[overflow-wrap:anywhere]">{session.repo}</span>
-          <span className="font-mono text-[0.8125rem] [overflow-wrap:anywhere]">{session.branch}</span>
-          <span>{session.model}</span>
-          {tokens > 0 && <span>{count(tokens)} tokens</span>}
-          {usd > 0 && <span>{cost(usd)}</span>}
+          {pr && (
+            <Outside href={pr} className={buttonLook({ size: "small" })}>
+              <GitPullRequest aria-hidden className="size-4 text-good" /><span className="max-sm:sr-only">Pull request</span>{prItem?.kind === "pr" ? ` #${prItem.number}` : ""}
+            </Outside>
+          )}
+          {canOpenPr && (
+            <Button size="small" look="primary" aria-label="Open pull request" aria-expanded={asking === "pr"} onClick={() => setAsking(asking === "pr" ? null : "pr")}>
+              <GitPullRequest aria-hidden className="size-4" /><span className="max-sm:hidden">Open pull request</span>
+            </Button>
+          )}
+          <Button size="small" aria-pressed={showFiles} className="aria-pressed:bg-surface"
+            onClick={() => setQuery(showFiles ? {} : { view: "files" }, { replace: true })}>
+            <FileDiff aria-hidden className="size-4" /><span className="max-sm:sr-only">Changes</span><span className="min-w-5 text-muted tabular-nums">{files.data ? changed : ""}</span>
+          </Button>
+          {ENDED.includes(feed.status) ? <span aria-hidden className="size-8 pointer-coarse:size-10" /> : (
+            <Button size="icon" look="quiet" aria-label="Stop session" title="Stop session" onClick={() => setAsking("stop")}><Power aria-hidden className="size-4" /></Button>
+          )}
         </div>
         {feed.status === "failed" && <ErrorNote className="mt-2">{feed.error || "The session failed."}</ErrorNote>}
         {asking === "pr" && canOpenPr && <PullRequestForm session={session} onClose={() => setAsking(null)} />}
-      </div>
+      </header>
 
       <div className="flex min-h-0 flex-1">
         <section aria-label="Conversation" className={showFiles ? "hidden min-w-0 flex-1 flex-col lg:flex" : "flex min-w-0 flex-1 flex-col"}>
           <Transcript feed={feed} ready={ready} />
-          <div className="relative max-h-[70%] shrink-0 overflow-y-auto border-t px-4 py-3">
+          <div className="relative max-h-[75%] shrink-0 overflow-y-auto [scrollbar-gutter:stable] px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4">
             <div className="mx-auto grid max-w-3xl gap-3">
               {connection === "signed_out"
-                ? <p>You're signed out. <a className="text-primary underline" href={signInUrl(`/sessions/${session.id}`)}>Sign in again</a> to go on watching.</p>
+                ? <p>You're signed out. <a className="text-accent underline" href={signInUrl(`/sessions/${session.id}`)}>Sign in again</a> to go on watching.</p>
                 : ready && feed.open.map((question) => <QuestionCard key={question.id} question={question} onAnswer={answer} />)}
+              {ready && feed.tasks.length > 0 && <Tasks tasks={feed.tasks} onStop={(task) => void store.stopTask(task)} />}
               <Composer store={store} view={view} />
             </div>
           </div>
         </section>
-        {showFiles && <ChangedFiles id={session.id} files={files} />}
+        {showFiles && <ChangedFiles id={session.id} files={files} onClose={() => setQuery({}, { replace: true })} />}
       </div>
 
       {asking === "stop" && (

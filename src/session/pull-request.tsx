@@ -36,11 +36,11 @@ export function PullRequestForm({ session, onClose }: { session: SessionDetail; 
         {(ids) => <Textarea {...ids} rows={3} maxLength={60_000} value={body} onChange={(e) => setBody(e.target.value)} />}
       </Field>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" className="accent-primary" checked={draft} onChange={(e) => setDraft(e.target.checked)} />Open it as a draft
+        <input type="checkbox" className="accent-accent" checked={draft} onChange={(e) => setDraft(e.target.checked)} />Open it as a draft
       </label>
       <ErrorNote>{problem}</ErrorNote>
       <div className="flex gap-2">
-        <Button type="submit" look="primary" disabled={busy || !title.trim()}>{busy ? "Opening…" : "Open pull request"}</Button>
+        <Button type="submit" look="primary" busy={busy} disabled={!title.trim()}>Open pull request</Button>
         <Button onClick={onClose}>Not now</Button>
       </div>
     </form>

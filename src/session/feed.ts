@@ -1,6 +1,6 @@
 // One session's stream as state, with no page in it: the port of `dostuff/account/feed.py` and of what
 // `cli_tui_cloud.py::_draw` shows (spec D5). A pure function of the messages, so a reload shows the same page.
-import { fields, oneLine, printable, textOf } from "@/lib/text"
+import { duration, fields, oneLine, printable, textOf } from "@/lib/text"
 import type { Question, SessionStatus, StreamMessage } from "@/lib/types"
 
 type Content =
@@ -12,6 +12,16 @@ type Content =
   | { kind: "done"; outcome: "worked" | "cancelled" | "failed"; seconds: number | null; usd: number | null }
   | { kind: "pr"; url: string; number: string }
 export type Item = Content & { key: number }
+
+/** An agent or a shell job that runs on next to the conversation. */
+export type Task = {
+  target: "agent" | "job"
+  id: string // what the server stops it by
+  name: string
+  detail: string // the agent's type, or the job's command
+  startedAt: number | null
+  waiting: boolean // for an answer
+}
 
 export type Feed = {
   lastN: number
@@ -32,21 +42,28 @@ export type Feed = {
   lastText: string // the last whole reply or error shown
   prompted: boolean
   lastAgent: string
+  tasks: readonly Task[] // what runs in the background now
 }
 
 export const ENDED: readonly SessionStatus[] = ["stopped", "failed"]
 export const STARTING: readonly SessionStatus[] = ["queued", "starting"]
 
+const GONE: readonly SessionStatus[] = [...ENDED, ...STARTING]
+
 export function newFeed(target: number, status: SessionStatus, error: string | null = null): Feed {
   return {
     lastN: 0, target, items: [], streaming: "", status, error: error ?? "", open: [], active: false, turnStartedAt: null,
     turnsDone: 0, cancelling: false, prompts: new Set(), tokensIn: 0, tokensOut: 0, usd: 0, lastText: "",
-    prompted: false, lastAgent: "",
+    prompted: false, lastAgent: "", tasks: [],
   }
 }
 
 export const caughtUp = (feed: Feed): boolean => feed.lastN >= feed.target
 export const isBusy = (feed: Feed): boolean => feed.active || feed.status === "running" || STARTING.includes(feed.status)
+
+/** Whether the turn is waiting for a command or an agent, which could run on without it. */
+export const waitsInTurn = (feed: Feed): boolean =>
+  feed.open.length === 0 && feed.items.slice(-20).some((item) => item.kind === "tool" && item.result === null && !item.agent && ["bash_command", "agent"].includes(item.name))
 
 /** Whether this page can answer it: a question the server cut short can't be shown in full. */
 export function answerable(question: Question): boolean {
@@ -87,6 +104,7 @@ function take(feed: Feed, message: StreamMessage): void {
     case "status": {
       const status = String(message.status ?? "") as SessionStatus
       feed.status = status
+      if (GONE.includes(status)) feed.tasks = [] // they went with the sandbox
       feed.error = oneLine(message.error)
       if (ENDED.includes(status) || status === "idle") {
         feed.active = false
@@ -136,6 +154,17 @@ function finishTool(feed: Feed, text: string): void {
 function amount(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0
 }
+
+function task(feed: Feed, about: Pick<Task, "target" | "id" | "name" | "detail">, d: Record<string, unknown>, background: boolean): void {
+  const others = feed.tasks.filter((one) => one.target !== about.target || one.id !== about.id)
+  const runs = background && about.id && !d.ended && ["running", "waiting_approval"].includes(String(d.status))
+  feed.tasks = runs
+    ? [...others, { ...about, startedAt: amount(d.started) * 1000 || null, waiting: d.status === "waiting_approval" }]
+    : others
+}
+
+const took = (d: Record<string, unknown>): string =>
+  amount(d.started) && amount(d.ended) ? ` after ${duration(amount(d.ended) - amount(d.started))}` : ""
 
 function draw(feed: Feed, name: string, data: unknown, message: StreamMessage): void {
   const d = fields(data)
@@ -192,7 +221,8 @@ function draw(feed: Feed, name: string, data: unknown, message: StreamMessage): 
       feed.streaming = ""
       break
     case "turn_started":
-      if (!feed.prompted && feed.lastAgent) note(feed, `The agent continued: ${feed.lastAgent}`)
+      if (Array.isArray(d.ended) && d.ended.length > 0) note(feed, `${d.ended.map(oneLine).join(", ")} ended, so the agent goes on.`)
+      else if (!feed.prompted && feed.lastAgent) note(feed, `The agent continued: ${feed.lastAgent}`)
       feed.prompted = false
       feed.active = true
       feed.turnStartedAt = Date.parse(String(message.at ?? "")) || null
@@ -218,10 +248,16 @@ function draw(feed: Feed, name: string, data: unknown, message: StreamMessage): 
     }
     case "agent":
       feed.lastAgent = oneLine(d.description)
-      note(feed, `Agent “${feed.lastAgent}” (${oneLine(d.agent_type)}): ${oneLine(d.status)}`)
+      task(feed, { target: "agent", id: String(d.id ?? ""), name: feed.lastAgent, detail: oneLine(d.agent_type) }, d, d.background === true)
+      note(feed, `Agent “${feed.lastAgent}” (${oneLine(d.agent_type)}): ${oneLine(d.status)}${d.background === true && !d.ended ? " in the background" : took(d)}`)
       break
     case "job":
-      note(feed, `Background job ${oneLine(d.id)}: ${oneLine(d.status)}`)
+      task(feed, { target: "job", id: String(d.uid ?? ""), name: oneLine(d.id), detail: oneLine(d.command) }, d, true)
+      note(feed, `Background job ${oneLine(d.id)}: ${oneLine(d.status)}${amount(d.code) ? ` with code ${amount(d.code)}` : ""}${took(d)}`)
+      break
+    case "sandbox_asleep":
+    case "sandbox_replaced":
+      feed.tasks = []
       break
     case "pr": {
       const url = oneLine(d.url)

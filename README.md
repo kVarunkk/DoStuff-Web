@@ -20,7 +20,7 @@ npm run dev        # http://localhost:5173
 ```
 
 You are signed in as `octocat` without GitHub. A word in the prompt picks what the pretend agent does: `approve`,
-`batch`, `ask`, `long`, `remember`, `untrusted`, `break`; anything else is a short turn that changes files.
+`batch`, `ask`, `long`, `background`, `remember`, `untrusted`, `break`; anything else is a short turn that changes files.
 
 **With the real server**, run it as its README says, but with both addresses being this one:
 
@@ -59,6 +59,9 @@ Content-Security-Policy. It takes `SITE`, `API` and `ROOT` from the environment.
 | `src/lib/api.ts` | The only place that calls the server; turns its errors into sentences |
 | `src/session/feed.ts` | Events in, transcript out: a pure reducer, so a reconnect loses and repeats nothing |
 | `src/session/stream.ts`, `store.ts` | The WebSocket with its retries; queued messages, cancel, answers |
+| `src/session/tasks.tsx` | Agents and shell jobs that run on next to the conversation |
+| `src/components/shell.tsx` | The sidebar, a drawer below `lg`, and everything around a page |
+| `src/styles.css` | Colours for both themes, fonts |
 | `src/components/markdown.tsx` | The only place where the agent's text becomes HTML |
 | `src/lib/secret.ts` | Keys on their way to the server; never in a cache, in storage or in an address |
 

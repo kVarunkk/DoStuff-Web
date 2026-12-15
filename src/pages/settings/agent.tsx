@@ -3,7 +3,8 @@ import { useState } from "react"
 import { Page } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Field, Input, Select, Textarea } from "@/components/ui/field"
-import { DoneNote, ErrorNote, Loading } from "@/components/ui/notes"
+import { DoneNote, ErrorNote } from "@/components/ui/notes"
+import { FieldBone, Waiting } from "@/components/ui/skeleton"
 import { useAction } from "@/lib/action"
 import { api, sentence } from "@/lib/api"
 import { agentSettings, modelKeys } from "@/lib/queries"
@@ -22,9 +23,20 @@ export function AgentPage() {
   return (
     <Page title="Agent" intro="How cloud sessions work. Sandboxes that are running keep what they started with.">
       {error && <ErrorNote>{sentence(error)}</ErrorNote>}
-      {!error && !(settings.data && keys.data) && <Loading />}
+      {!error && !(settings.data && keys.data) && <FormWaiting />}
       {settings.data && keys.data && <SettingsForm saved={settings.data} providers={keys.data.providers} withKey={keys.data.keys.map((key) => key.provider)} />}
     </Page>
+  )
+}
+
+function FormWaiting() {
+  return (
+    <Waiting className="grid max-w-xl gap-6">
+      <div className="grid gap-4 sm:grid-cols-[1fr_2fr] sm:items-start"><FieldBone /><FieldBone help /></div>
+      <FieldBone help />
+      <FieldBone box="h-34" help />
+      <FieldBone help />
+    </Waiting>
   )
 }
 
@@ -70,7 +82,7 @@ function SettingsForm({ saved, providers, withKey }: { saved: AgentSettings; pro
           {(ids) => <Input {...ids} value={name} maxLength={180} autoCapitalize="off" autoComplete="off" spellCheck={false} onChange={(e) => setName(e.target.value)} />}
         </Field>
       </div>
-      <Field label="When the agent wants to do something" help={MODES[mode].means}>
+      <Field label="When the agent wants to do something" help={<span className="block min-h-10 lg:min-h-5">{MODES[mode].means}</span>}>
         {(ids) => (
           <Select {...ids} value={mode} onChange={(e) => setMode(e.target.value as PermissionMode)}>
             {(Object.keys(MODES) as PermissionMode[]).map((one) => <option key={one} value={one}>{MODES[one].name}</option>)}
@@ -85,7 +97,7 @@ function SettingsForm({ saved, providers, withKey }: { saved: AgentSettings; pro
       </Field>
       <ErrorNote>{problem}</ErrorNote>
       <DoneNote>{done}</DoneNote>
-      <div><Button type="submit" look="primary" disabled={busy}>{busy ? "Saving…" : "Save settings"}</Button></div>
+      <div><Button type="submit" look="primary" busy={busy}>Save settings</Button></div>
     </form>
   )
 }

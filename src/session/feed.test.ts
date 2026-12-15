@@ -88,6 +88,21 @@ it("shows notices, one pull request once, and skips what it doesn't know", () =>
   ])
 })
 
+it("keeps track of what runs in the background", () => {
+  const agent = { id: "a1", description: "docs", agent_type: "explore", background: true, started: 100 }
+  const job = { id: "dev", uid: "u1", command: "npm run dev", started: 100 }
+  const both = reduce(newFeed(0, "running"), log(
+    ["agent", { ...agent, id: "a0", background: false, status: "running" }], // the turn waits for this one
+    ["agent", { ...agent, status: "running" }], ["job", { ...job, status: "running" }],
+  ))
+  expect(both.tasks.map((task) => [task.target, task.id, task.name, task.startedAt])).toEqual([["agent", "a1", "docs", 100_000], ["job", "u1", "dev", 100_000]])
+  const one = reduce(both, log(["agent", { ...agent, status: "completed", ended: 142 }], ["turn_started", { prompt_id: "", ended: ["docs"] }]).map((m) => ({ ...m, n: undefined })))
+  expect(one.tasks.map((task) => task.id)).toEqual(["u1"])
+  expect(one.items.slice(-2)).toMatchObject([{ text: "Agent “docs” (explore): completed after 42s" }, { text: "docs ended, so the agent goes on." }])
+  expect(reduce(one, [{ type: "status", status: "stopped" }]).tasks).toEqual([])
+  expect(reduce(one, [{ type: "event", event: "sandbox_asleep", data: {} }]).tasks).toEqual([])
+})
+
 describe("questions", () => {
   const ask = { id: "q1", kind: "approval", message: "rm x?" }
   it("open and close, with a line only for what is new", () => {

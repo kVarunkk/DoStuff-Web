@@ -93,11 +93,12 @@ describe("the list", () => {
     })
     open("/")
     fireEvent.click(await screen.findByRole("button", { name: "Show more" }))
-    await screen.findByText("Session 76")
+    const list = within(screen.getByRole("main")) // the sidebar names the newest ones too
+    await list.findByText("Session 76")
     all = [row(101, { status: "running" }), ...all]
     await act(() => vi.advanceTimersByTimeAsync(10_100))
-    await screen.findByText("Session 101")
-    const names = screen.getAllByRole("link", { name: /^Session \d+$/ }).map((link) => link.textContent)
+    await list.findByText("Session 101")
+    const names = list.getAllByRole("link", { name: /^Session \d+$/ }).map((link) => link.textContent)
     expect(names).toEqual(all.map((one) => one.title)) // none lost, none twice
     expect(server.of("GET /sessions").length).toBeGreaterThanOrEqual(4)
   })

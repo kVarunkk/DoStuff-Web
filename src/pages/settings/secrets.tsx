@@ -6,7 +6,8 @@ import { SecretInput } from "@/components/secret-input"
 import { Button } from "@/components/ui/button"
 import { Confirm } from "@/components/ui/confirm"
 import { Field, Input } from "@/components/ui/field"
-import { DoneNote, ErrorNote, Loading } from "@/components/ui/notes"
+import { DoneNote, ErrorNote } from "@/components/ui/notes"
+import { RowsWaiting } from "@/components/ui/skeleton"
 import { useAction } from "@/lib/action"
 import { api, segment, sentence } from "@/lib/api"
 import { secrets } from "@/lib/queries"
@@ -26,16 +27,16 @@ export function SecretsPage() {
     <Page title="App secrets" intro="Keys that a repository's code needs while the agent runs it, such as a test key for a payment service. The server adds the key to requests to one address. The sandbox never sees it.">
       <AddForm existing={list.data ?? []} onSaved={reload} />
       {list.error && <ErrorNote>{sentence(list.error)}</ErrorNote>}
-      {list.isPending && <Loading />}
+      {list.isPending && <RowsWaiting lines={["sm", "sm", "sm"]} />}
       {list.data?.length === 0 && <p className="text-muted">No secrets yet.</p>}
       {byRepo.map(([repo, rows = []]) => (
         <section key={repo} aria-label={`Secrets of ${repo}`}>
-          <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">{repo}</h2>
-          <ul className="mt-2 divide-y border-y">
+          <h2 className="text-sm font-semibold [overflow-wrap:anywhere]">{repo}</h2>
+          <ul className="mt-2 divide-y overflow-hidden rounded-xl border bg-raised [&>li]:px-4">
             {rows.map((secret) => (
               <li key={secret.name} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
-                  <p className="text-base font-semibold">{secret.name}</p>
+                  <p className="font-medium">{secret.name}</p>
                   <p className="text-muted">{secret.url}</p>
                   <p className="text-muted"><span className="font-mono">{secret.header}</span>, the key ends in <span className="font-mono">{secret.last4}</span></p>
                 </div>
@@ -100,8 +101,8 @@ function AddForm({ existing, onSaved }: { existing: ProxySecret[]; onSaved: () =
       <ErrorNote>{problem}</ErrorNote>
       <DoneNote>{done}</DoneNote>
       <div>
-        <Button type="submit" look="primary" disabled={busy || !/^[^/\s]+\/[^/\s]+$/.test(repo.trim()) || !name.trim() || !secret.value.trim()}>
-          {busy ? "Saving…" : replaces ? "Replace secret" : "Save secret"}
+        <Button type="submit" look="primary" busy={busy} disabled={!/^[^/\s]+\/[^/\s]+$/.test(repo.trim()) || !name.trim() || !secret.value.trim()}>
+          {replaces ? "Replace secret" : "Save secret"}
         </Button>
       </div>
     </form>

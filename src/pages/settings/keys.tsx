@@ -4,7 +4,8 @@ import { Page } from "@/components/page"
 import { SecretInput } from "@/components/secret-input"
 import { Button } from "@/components/ui/button"
 import { Confirm } from "@/components/ui/confirm"
-import { DoneNote, ErrorNote, Loading } from "@/components/ui/notes"
+import { DoneNote, ErrorNote } from "@/components/ui/notes"
+import { RowsWaiting } from "@/components/ui/skeleton"
 import { useAction } from "@/lib/action"
 import { api, segment, sentence } from "@/lib/api"
 import { modelKeys } from "@/lib/queries"
@@ -17,9 +18,9 @@ export function KeysPage() {
   return (
     <Page title="Model keys" intro="The agent's model runs on your own account with the provider. A key is checked, then kept encrypted on the server: it is never shown again, and never reaches a sandbox.">
       {list.error && <ErrorNote>{sentence(list.error)}</ErrorNote>}
-      {list.isPending && <Loading />}
+      {list.isPending && <RowsWaiting rows={4} lines={["base", "sm"]} row="py-4" />}
       {list.data && (
-        <ul className="divide-y border-y">
+        <ul className="divide-y overflow-hidden rounded-xl border bg-raised [&>li]:px-4">
           {list.data.providers.map((provider) => (
             <Provider key={provider} provider={provider} stored={list.data.keys.find((key) => key.provider === provider)} />
           ))}
@@ -55,7 +56,7 @@ function Provider({ provider, stored }: { provider: string; stored: ModelKey | u
     <li className="py-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-semibold">{provider}</h2>
+          <h2 className="font-medium">{provider}</h2>
           <p className="text-sm text-muted">{stored ? <>Stored, ends in <span className="font-mono">{stored.last4}</span>, since {day(stored.updated_at)}</> : "Not stored"}</p>
         </div>
         <div className="flex gap-2">
@@ -74,7 +75,7 @@ function Provider({ provider, stored }: { provider: string; stored: ModelKey | u
           void save()
         }}>
           <SecretInput label={`API key for ${provider}`} secret={secret} />
-          <div><Button type="submit" look="primary" disabled={busy || !secret.value.trim()}>{busy ? `Checking with ${provider}…` : "Save key"}</Button></div>
+          <div><Button type="submit" look="primary" busy={busy} disabled={!secret.value.trim()}>Save key</Button></div>
         </form>
       )}
       <ErrorNote className="mt-3">{problem}</ErrorNote>

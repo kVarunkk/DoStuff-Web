@@ -32,7 +32,7 @@ test("from signing in to a pull request, all in the browser", async ({ page, log
   await expect(transcript(page).getByText("Done. GET /health now answers 200.")).toBeVisible()
   await expect(transcript(page).getByText(/^Worked for/)).toBeVisible()
 
-  await page.getByRole("button", { name: "4 changed files" }).click()
+  await page.getByRole("button", { name: "Changes 4" }).click()
   const files = page.getByRole("region", { name: "Changed files" })
   await files.getByRole("button", { name: /routes\.py/ }).click()
   await expect(files.getByText("new = 2")).toBeVisible()
@@ -44,7 +44,7 @@ test("from signing in to a pull request, all in the browser", async ({ page, log
   await expect(page.getByRole("link", { name: /^Pull request #\d+/ }).first()).toHaveAttribute("href", new RegExp(`^https://github.com/${login}/hello/pull/`))
 
   await page.goto("/")
-  await expect(page.getByRole("link", { name: "Add a /health route" })).toBeVisible()
+  await expect(page.getByRole("main").getByRole("link", { name: "Add a /health route" })).toBeVisible()
   await page.getByRole("button", { name: "Sign out" }).click()
   await expect(page).toHaveURL(/signed-out/)
   await page.goto("/")
@@ -59,12 +59,12 @@ test("questions: an approval, a batch and ask_user, then a follow-up", async ({ 
   await page.getByRole("button", { name: "Allow", exact: true }).click()
   await expect(transcript(page).getByText("You answered yes.")).toBeVisible()
 
-  await page.getByLabel("Message").fill("now batch")
+  await page.getByRole("textbox", { name: "Message" }).fill("now batch")
   await page.getByRole("button", { name: "Send" }).click()
   await page.getByRole("button", { name: "Deny all" }).click()
   await expect(transcript(page).getByText("You answered no.")).toBeVisible()
 
-  await page.getByLabel("Message").fill("now ask")
+  await page.getByRole("textbox", { name: "Message" }).fill("now ask")
   await page.getByRole("button", { name: "Send" }).click()
   await page.getByLabel("SQLite").check()
   await page.getByLabel("Answer to: What should it be called?").fill("notes")
@@ -93,7 +93,9 @@ test("a connection that breaks in the middle of a turn loses nothing and repeats
   await startSession(page, login, "a long one")
   for (const step of [5, 20, 35]) {
     await expect(transcript(page).getByText(`step ${step}`, { exact: true })).toBeVisible()
+    const open = sockets.length
     await sockets.at(-1)!.close({ code: 1011 })
+    await expect.poll(() => sockets.length).toBeGreaterThan(open) // connected again, so the next break is a new one
   }
   await expect(transcript(page).getByText("Counted to 60.")).toBeVisible({ timeout: 30_000 })
   expect(sockets.length).toBeGreaterThanOrEqual(4)
@@ -107,11 +109,11 @@ test("cancel gives back what was queued, stop asks, and a message starts it agai
   await ready(page)
   await startSession(page, login, "a long one")
   await expect(transcript(page).getByText("step 2", { exact: true })).toBeVisible()
-  await page.getByLabel("Message").fill("and then this")
+  await page.getByRole("textbox", { name: "Message" }).fill("and then this")
   await page.getByRole("button", { name: "Queue message" }).click()
   await page.getByRole("button", { name: "Cancel turn" }).click()
   await expect(transcript(page).getByText(/^Cancelled after/)).toBeVisible()
-  await expect(page.getByLabel("Message")).toHaveValue("and then this")
+  await expect(page.getByRole("textbox", { name: "Message" })).toHaveValue("and then this")
 
   await page.getByRole("button", { name: "Stop session" }).click()
   await page.getByRole("dialog").getByRole("button", { name: "Stop session" }).click()
@@ -132,14 +134,48 @@ test("in a long session only the transcript scrolls, not the page around it", as
   await ready(page)
   await startSession(page, login, "a long one")
   await expect(transcript(page).getByText("Counted to 60.")).toBeVisible({ timeout: 30_000 })
-  await page.getByLabel("Message").fill("and a follow-up") // its label for screen readers is far down the transcript
+  await page.getByRole("textbox", { name: "Message" }).fill("and a follow-up") // its label for screen readers is far down the transcript
   await page.getByRole("button", { name: "Send" }).click()
   await expect(transcript(page).getByText("Done. GET /health now answers 200.")).toBeVisible()
   const scrolls = (selector: string) => page.locator(selector).evaluate((box) => box.scrollHeight - box.clientHeight)
   expect(await scrolls("[role=log]")).toBeGreaterThan(100)
   expect([await scrolls("main"), await scrolls("html")]).toEqual([0, 0])
-  await page.getByRole("button", { name: /changed file/i }).click()
+  await page.getByRole("button", { name: /^Changes/ }).click()
   expect([await scrolls("main"), await scrolls("html")]).toEqual([0, 0])
+})
+
+test("background work doesn't hold the chat, can be stopped, and wakes the agent when it ends", async ({ page, login }) => {
+  await ready(page)
+  await startSession(page, login, "work in the background")
+  await expect(transcript(page).getByText("Both are running. You can keep working.")).toBeVisible()
+  const tasks = page.getByRole("list", { name: "Running in the background" })
+  await expect(tasks.getByRole("listitem")).toHaveCount(2)
+  await page.getByRole("textbox", { name: "Message" }).fill("add a route meanwhile")
+  await page.getByRole("textbox", { name: "Message" }).press("Enter")
+  await expect(transcript(page).getByText("Done. GET /health now answers 200.")).toBeVisible()
+  await expect(transcript(page).getByText("Map the routes ended, so the agent goes on.")).toBeVisible()
+  await expect(transcript(page).getByText("The agent found three routes.")).toBeVisible()
+  await tasks.getByRole("button", { name: "Stop dev" }).click()
+  await expect(tasks).toBeHidden()
+  await expect(transcript(page).getByText(/^Background job dev: killed/)).toBeVisible()
+})
+
+test("on a phone the menu opens, moves between pages and closes", async ({ page, login }) => {
+  await page.setViewportSize({ width: 375, height: 700 })
+  await ready(page)
+  await startSession(page, login, "change a file")
+  await expect(transcript(page).getByText(/^Worked for/)).toBeVisible()
+  const menu = page.getByRole("navigation", { name: "Main" })
+  await expect(menu).toBeHidden()
+  await page.getByRole("button", { name: "Open the menu" }).click()
+  await expect(menu).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(menu).toBeHidden()
+  await expect(page.getByRole("button", { name: "Open the menu" })).toBeFocused()
+  await page.getByRole("button", { name: "Open the menu" }).click()
+  await menu.getByRole("link", { name: "Memory" }).click()
+  await expect(page.getByRole("heading", { name: "Memory" })).toBeVisible()
+  await expect(menu).toBeHidden()
 })
 
 test("a session that fails says why", async ({ page, login }) => {
@@ -180,11 +216,11 @@ test("text nobody vouches for never runs, and the page stays usable", async ({ p
   await startSession(page, login, "untrusted <img src=x onerror=window.hacked=1>")
   await expect(transcript(page).getByText(/^Worked for/)).toBeVisible()
   for (const tool of await transcript(page).locator("summary").all()) await tool.click()
-  await page.getByRole("button", { name: /^Changed files|changed file/ }).click()
+  await page.getByRole("button", { name: /^Changes/ }).click()
   await page.goto("/memory")
   await expect(page.getByRole("heading", { name: "Facts (1)" })).toBeVisible()
   await page.goto("/")
-  await expect(page.getByRole("link", { name: /^untrusted <img/ })).toBeVisible()
+  await expect(page.getByRole("main").getByRole("link", { name: /^untrusted <img/ })).toBeVisible()
   expect(await page.evaluate(() => "hacked" in window)).toBe(false)
   expect(asked.filter((url) => url.includes("evil.example"))).toEqual([])
 })
@@ -234,15 +270,67 @@ test("on a phone a session can be read and answered", async ({ page, login }) =>
   await startSession(page, login, "approve this")
   await page.getByRole("button", { name: "Allow", exact: true }).click()
   await expect(transcript(page).getByText("You answered yes.")).toBeVisible()
-  await page.getByLabel("Message").fill("change a file")
+  await page.getByRole("textbox", { name: "Message" }).fill("change a file")
   await page.getByRole("button", { name: "Send" }).click()
-  await page.getByRole("button", { name: "4 changed files" }).click()
+  await page.getByRole("button", { name: "Changes 4" }).click()
   await expect(page.getByRole("region", { name: "Changed files" })).toBeVisible()
   for (const path of [page.url(), "/", "/sessions/new", "/repos", "/memory", "/setup", "/settings/keys", "/settings/agent", "/settings/mcp", "/settings/secrets", "/settings/tokens"]) {
     await page.goto(path)
     await expect(page.locator("main")).toBeVisible()
-    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375)
+    for (const width of [320, 375, 768, 1024]) {
+      await page.setViewportSize({ width, height: 700 })
+      const wide = await page.evaluate(() => ["html", "main"].map((name) => document.querySelector(name)!).some((one) => one.scrollWidth > one.clientWidth))
+      expect(wide, `${path} at ${width}`).toBe(false)
+    }
+    await page.setViewportSize({ width: 375, height: 700 })
   }
+})
+
+test("nothing moves while a page fills, and the settings menu stays where it is", async ({ page, login, browserName }) => {
+  test.setTimeout(240_000)
+  await ready(page)
+  await startSession(page, login, "remember and change a file")
+  await expect(transcript(page).getByText(/^Worked for/)).toBeVisible()
+  const session = new URL(page.url()).pathname
+  await page.route("**/api/**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 400)) // slow enough to see what stands in for the data
+    await route.continue().catch(() => {}) // the page has moved on
+  })
+  await page.addInitScript(() => {
+    const moved: string[] = []
+    Object.assign(window, { moved })
+    if (!PerformanceObserver.supportedEntryTypes.includes("layout-shift")) return
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceEntry & { value: number; sources: { node: Node | null }[] })[])
+        moved.push(`${entry.value.toFixed(4)} ${entry.sources.map(({ node }) => (node as HTMLElement | null)?.outerHTML?.slice(0, 90) ?? node?.textContent).join(" | ")}`)
+    }).observe({ type: "layout-shift", buffered: true })
+  })
+  for (const size of [{ width: 1280, height: 700 }, { width: 375, height: 700 }]) {
+    await page.setViewportSize(size)
+    for (const path of ["/", "/repos", "/memory", "/setup", "/sessions/new", "/settings/keys", "/settings/agent", "/settings/mcp", "/settings/secrets", "/settings/tokens", session, `${session}?view=files`]) {
+      await page.goto(path)
+      await expect(page.locator("main")).toBeVisible()
+      await page.waitForTimeout(500)
+      await expect(page.getByText("One moment")).toHaveCount(0)
+      await page.waitForTimeout(300)
+      if (browserName === "chromium") {
+        const moved = await page.evaluate(() => (window as unknown as { moved: string[] }).moved)
+        expect.soft(moved.filter((one) => parseFloat(one) > 0.005), `${path} at ${size.width}`).toEqual([])
+      }
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 700 })
+  await page.goto("/settings/keys")
+  const menu = page.getByRole("navigation", { name: "Settings" })
+  const places = []
+  for (const name of ["Model keys", "Agent", "MCP servers", "App secrets", "CI tokens"]) {
+    await menu.getByRole("link", { name }).click()
+    await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible()
+    places.push(await menu.boundingBox())
+    await expect(page.getByText("One moment")).toHaveCount(0)
+    places.push(await menu.evaluate((one) => { const { x, y, width } = one.getBoundingClientRect(); return { x, y, width } }))
+  }
+  expect(new Set(places.map((one) => `${one?.x} ${one?.width}`)).size).toBe(1)
 })
 
 test("with the keyboard alone", async ({ page, login, browserName }) => {
@@ -262,17 +350,18 @@ test("with the keyboard alone", async ({ page, login, browserName }) => {
   await tabTo(/^New session/)
   await page.keyboard.press("Enter")
   await expect(page.getByRole("heading", { name: "New session" })).toBeVisible()
+  await tabTo(/^What should it do/)
+  await page.keyboard.type("approve this")
   await tabTo(/^Repository$/)
   await page.keyboard.type(`${login}/hello`)
   await page.keyboard.press("Escape") // the browser's list of suggestions
-  await tabTo(/What should it do/)
-  await page.keyboard.type("approve this")
-  await page.keyboard.press("Control+Enter")
+  await tabTo(/^Start session$/)
+  await page.keyboard.press("Enter")
   await expect(page.getByRole("heading", { name: "Allow this?" })).toBeVisible()
   await tabTo(/^Allow$/)
   await page.keyboard.press("Enter")
   await expect(transcript(page).getByText("You answered yes.")).toBeVisible()
-  await expect(page.getByLabel("Message")).toBeFocused()
+  await expect(page.getByRole("textbox", { name: "Message" })).toBeFocused()
   await tabTo(/^Stop session/, "Shift+Tab")
   await page.keyboard.press("Enter")
   await expect(page.getByRole("dialog")).toBeVisible()
@@ -295,16 +384,16 @@ for (const theme of ["dark", "light"]) {
     await ready(page)
     await startSession(page, login, "change a file")
     await expect(transcript(page).getByText(/^Worked for/)).toBeVisible()
-    await page.getByRole("button", { name: "4 changed files" }).click()
+    await page.getByRole("button", { name: "Changes 4" }).click()
     await page.getByRole("region", { name: "Changed files" }).getByRole("button", { name: /routes\.py/ }).click()
-    await page.getByLabel("Message").fill("now ask")
+    await page.getByRole("textbox", { name: "Message" }).fill("now ask")
     await page.getByRole("button", { name: "Send" }).click()
     await expect(page.getByRole("button", { name: "Send answers" })).toBeVisible()
     await expectAccessible(page, "session")
     for (const path of ["/", "/sessions/new", "/repos", "/memory", "/setup", "/settings/keys", "/settings/agent", "/settings/mcp", "/settings/secrets", "/settings/tokens"]) {
       await page.goto(path)
       await expect(page.locator("main h1")).toBeVisible()
-      await expect(page.getByText("Loading…")).toHaveCount(0)
+      await expect(page.getByText("One moment")).toHaveCount(0)
       await expectAccessible(page, path)
     }
   })

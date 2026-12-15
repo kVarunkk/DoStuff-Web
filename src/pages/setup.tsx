@@ -4,7 +4,8 @@ import type { ReactNode } from "react"
 import { Link } from "react-router"
 import { Outside, Page } from "@/components/page"
 import { buttonLook } from "@/components/ui/button"
-import { ErrorNote, Loading } from "@/components/ui/notes"
+import { ErrorNote } from "@/components/ui/notes"
+import { RowsWaiting } from "@/components/ui/skeleton"
 import { sentence } from "@/lib/api"
 import { agentSettings, modelKeys, repos } from "@/lib/queries"
 import type { AgentSettings, ModelKeys, RepoList } from "@/lib/types"
@@ -27,14 +28,14 @@ function Step({ done, title, children }: { done: boolean; title: string; childre
     <li className="flex gap-3 py-5">
       <Mark aria-hidden className={done ? "mt-0.5 size-6 shrink-0 text-good" : "mt-0.5 size-6 shrink-0 text-muted"} />
       <div>
-        <h2 className="font-semibold">{title} <span className="ml-1 text-sm font-normal text-muted">{done ? "Done" : "Not done"}</span></h2>
+        <h2 className="font-medium">{title} <span className="ml-1 text-sm font-normal text-muted">{done ? "Done" : "Not done"}</span></h2>
         <div className="mt-1 text-muted">{children}</div>
       </div>
     </li>
   )
 }
 
-const inline = "text-primary underline underline-offset-2"
+const inline = "text-accent underline underline-offset-2"
 
 export function SetupPage() {
   const [list, keys, settings] = useQueries({ queries: [repos, modelKeys, agentSettings] })
@@ -45,10 +46,10 @@ export function SetupPage() {
   return (
     <Page title="Set up" intro="A session needs three things.">
       {error && <ErrorNote>{sentence(error)}</ErrorNote>}
-      {!error && !steps && <Loading />}
+      {!error && !steps && <RowsWaiting lines={["base", "base"]} row="py-5.5" action={false} />}
       {steps && (
         <>
-          <ol className="divide-y border-y">
+          <ol className="divide-y overflow-hidden rounded-xl border bg-raised [&>li]:px-4">
             <Step done={steps.installed} title="A repository it may work on">
               <Outside href={list.data.install_url}>Install the GitHub App</Outside> on at least one repository you can push to. <Link to="/repos" className={inline}>See your repositories</Link>
             </Step>

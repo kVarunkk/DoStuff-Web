@@ -5,7 +5,8 @@ import { LongText } from "@/components/long-text"
 import { Button } from "@/components/ui/button"
 import { Confirm } from "@/components/ui/confirm"
 import { Field, Input, Select } from "@/components/ui/field"
-import { ErrorNote, Loading } from "@/components/ui/notes"
+import { ErrorNote } from "@/components/ui/notes"
+import { BoneLine, FieldBone, RowsWaiting } from "@/components/ui/skeleton"
 import { api, segment, sentence } from "@/lib/api"
 import { memory } from "@/lib/queries"
 import { day, oneLine, printable } from "@/lib/text"
@@ -25,7 +26,12 @@ export function MemoryPage() {
   return (
     <Page title="Memory" intro="What cloud sessions have remembered. Later sessions read it, so delete what is wrong or what you don't recognise.">
       {all.error && <ErrorNote>{sentence(all.error)}</ErrorNote>}
-      {all.isPending && <Loading />}
+      {all.isPending && (
+        <>
+          <div aria-hidden className="grid gap-4 sm:grid-cols-2"><FieldBone /><FieldBone /></div>
+          <div><BoneLine size="sm" className="w-20" /><RowsWaiting className="mt-2" lines={["base", "sm", "sm"]} /></div>
+        </>
+      )}
       {all.data && empty && <p>Nothing is remembered yet. Sessions save facts and events here as they work.</p>}
       {shown && !empty && (
         <>
@@ -41,9 +47,9 @@ export function MemoryPage() {
             <Field label="Search">{(ids) => <Input {...ids} type="search" value={search} onChange={(e) => setSearch(e.target.value)} />}</Field>
           </div>
           <section aria-labelledby="facts">
-            <h2 id="facts" className="text-lg font-semibold">Facts ({shown.facts.length})</h2>
+            <h2 id="facts" className="text-sm font-semibold">Facts ({shown.facts.length})</h2>
             {shown.facts.length === 0 && <p className="mt-2 text-sm text-muted">None match.</p>}
-            <ul className="mt-2 divide-y border-y empty:hidden">
+            <ul className="mt-2 divide-y overflow-hidden rounded-xl border bg-raised [&>li]:px-4 empty:hidden">
               {shown.facts.map((fact) => (
                 <FactRow key={`${fact.scope} ${fact.repo} ${fact.key}`} fact={fact} onDelete={() => setDoomed({
                   name: oneLine(fact.key),
@@ -53,9 +59,9 @@ export function MemoryPage() {
             </ul>
           </section>
           <section aria-labelledby="episodes">
-            <h2 id="episodes" className="text-lg font-semibold">Events ({shown.episodes.length})</h2>
+            <h2 id="episodes" className="text-sm font-semibold">Events ({shown.episodes.length})</h2>
             {shown.episodes.length === 0 && <p className="mt-2 text-sm text-muted">None match.</p>}
-            <ul className="mt-2 divide-y border-y empty:hidden">
+            <ul className="mt-2 divide-y overflow-hidden rounded-xl border bg-raised [&>li]:px-4 empty:hidden">
               {shown.episodes.map((episode) => (
                 <EpisodeRow key={episode.id} episode={episode} onDelete={() => setDoomed({
                   name: oneLine(episode.anchor_event).slice(0, 80),
@@ -83,7 +89,7 @@ function FactRow({ fact, onDelete }: { fact: Fact; onDelete: () => void }) {
   return (
     <li className="flex items-start justify-between gap-3 py-3">
       <div className="min-w-0">
-        <p className="font-semibold [overflow-wrap:anywhere]">{oneLine(fact.key)}</p>
+        <p className="font-medium [overflow-wrap:anywhere]">{oneLine(fact.key)}</p>
         <LongText text={printable(fact.value)} className="[&_pre]:font-sans [&_pre]:text-sm" />
         <p className="mt-1 text-sm text-muted [overflow-wrap:anywhere]">
           {fact.scope === "user" ? "Used in every repository" : `Used in ${oneLine(fact.repo)}`}, {day(fact.updated_at_epoch)}

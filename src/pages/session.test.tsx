@@ -38,7 +38,7 @@ const idle = { type: "status", status: "idle" }
 it("shows nothing of the past until all of it is there", async () => {
   await live({ last_event_n: 2 })
   await send(event("prompt", { prompt_id: "p", text: "Do it" }))
-  expect(screen.getByText("Loading the conversation…")).toBeInTheDocument()
+  expect(within(screen.getByRole("log")).getByText("One moment")).toBeInTheDocument()
   await send(event("assistant", { text: "Done it" }))
   expect(screen.getByText("Do it")).toBeInTheDocument()
   expect(screen.getByText("Done it")).toBeInTheDocument()

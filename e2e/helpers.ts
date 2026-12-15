@@ -23,7 +23,7 @@ export const test = base.extend<{ login: string; complaints: string[] }>({
 
 export async function signIn(page: Page, to = "/") {
   await page.goto(`/api/auth/github/login?return_to=${encodeURIComponent(to)}`)
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible()
+  await expect(page.getByRole("button", { name: /^(Sign out|Open the menu)$/ }).first()).toBeVisible() // a phone has the menu
 }
 
 /** Key and model stored through the API, as the setup test does through the pages. */

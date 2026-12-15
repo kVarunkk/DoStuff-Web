@@ -27,7 +27,7 @@ export function QuestionCard({ question, onAnswer }: { question: Question; onAns
   const part: Part = { title, busy, send: (answer) => void send(answer) }
 
   return (
-    <section aria-labelledby={title} className="rounded-lg border-2 border-warn p-4">
+    <section aria-labelledby={title} className="rounded-2xl border border-warn/50 bg-raised p-4 shadow-lg shadow-black/5">
       {!answerable(question)
         ? (
           <>
@@ -50,7 +50,7 @@ function Approval({ title, question, busy, send }: Part & { question: Question }
   const messages = batch ? question.messages ?? [] : [question.message ?? ""]
   const always = oneLine(question.always_label)
   const choice = (answer: string, look: "primary" | "plain" | "danger", text: ReactNode) => (
-    <Button look={look} disabled={busy} className="text-left"
+    <Button look={look} disabled={busy} className="shrink text-left whitespace-normal"
       onClick={() => send({ answer, ...(feedback.trim() ? { feedback: feedback.trim() } : {}) })}>{text}</Button>
   )
   return (
@@ -58,8 +58,8 @@ function Approval({ title, question, busy, send }: Part & { question: Question }
       <h2 id={title} className="font-semibold">{batch ? `The agent wants to do ${plural(messages.length, "thing")}. Allow them?` : "Allow this?"}</h2>
       <ol className="mt-2 grid max-h-72 gap-2 overflow-y-auto" tabIndex={0} aria-label="What the agent wants to do">
         {messages.map((message, i) => (
-          <li key={i} className="flex gap-2 bg-surface p-2">
-            {batch && <span className="font-mono text-[0.8125rem] text-muted">{i + 1}.</span>}
+          <li key={i} className="flex gap-2 rounded-lg bg-surface px-3 py-2">
+            {batch && <span className="font-mono text-xs text-muted">{i + 1}.</span>}
             <LongText className="min-w-0 flex-1" text={printable(message)} />
           </li>
         ))}
@@ -101,8 +101,8 @@ function AskUser({ title, items, busy, send }: Part & { items: AskItem[] }) {
               {question}{several && <span className="text-sm text-muted"> (pick any number)</span>}
             </legend>
             {options.map((option, at) => (
-              <label key={at} className="flex cursor-pointer items-start gap-2.5 rounded-md border px-3 py-2 has-checked:border-primary has-checked:bg-surface">
-                <input type={several ? "checkbox" : "radio"} name={`${group}-${i}`} className="mt-1 accent-primary" checked={draft.picked.includes(at)}
+              <label key={at} className="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 has-checked:border-accent has-checked:bg-surface">
+                <input type={several ? "checkbox" : "radio"} name={`${group}-${i}`} className="mt-1 accent-accent" checked={draft.picked.includes(at)}
                   onChange={(e) => change(i, several
                     ? { ...draft, picked: e.target.checked ? [...draft.picked, at] : draft.picked.filter((one) => one !== at) }
                     : { picked: [at], typed: "" })} />

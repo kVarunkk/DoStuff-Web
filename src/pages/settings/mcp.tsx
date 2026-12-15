@@ -6,7 +6,8 @@ import { SecretInput } from "@/components/secret-input"
 import { Button } from "@/components/ui/button"
 import { Confirm } from "@/components/ui/confirm"
 import { Field, Input, Select } from "@/components/ui/field"
-import { DoneNote, ErrorNote, Loading } from "@/components/ui/notes"
+import { DoneNote, ErrorNote } from "@/components/ui/notes"
+import { RowsWaiting } from "@/components/ui/skeleton"
 import { useAction } from "@/lib/action"
 import { api, segment, sentence } from "@/lib/api"
 import { goTo } from "@/lib/navigate"
@@ -68,15 +69,15 @@ export function McpPage() {
       {(ending.ok || ending.problem) && <div><DoneNote>{ending.ok}</DoneNote><ErrorNote>{ending.problem}</ErrorNote></div>}
       <section aria-label="Connected servers">
         {list.error && <ErrorNote>{sentence(list.error)}</ErrorNote>}
-        {list.isPending && <Loading />}
+        {list.isPending && <RowsWaiting rows={2} lines={["sm", "sm", "sm"]} />}
         {list.data?.length === 0 && <p className="text-muted">No servers connected yet.</p>}
         <ErrorNote className="mb-3">{problem}</ErrorNote>
         {Boolean(list.data?.length) && (
-          <ul className="divide-y border-y">
+          <ul className="divide-y overflow-hidden rounded-xl border bg-raised [&>li]:px-4">
             {list.data?.map((server) => (
               <li key={server.name} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
-                  <p className="text-base font-semibold">{server.name}</p>
+                  <p className="font-medium">{server.name}</p>
                   <p className="text-muted">{server.url}</p>
                   <p className={server.status === "ready" ? "text-good" : "text-warn"}>
                     {server.status === "ready" ? "Ready" : "Sign-in needed"}<span className="text-muted">. {KIND[server.auth]}.</span>
@@ -84,8 +85,8 @@ export function McpPage() {
                 </div>
                 <div className="flex gap-2">
                   {server.status === "signin_needed" && (
-                    <Button size="small" look="primary" aria-label={`Sign in again to ${server.name}`} disabled={signingIn !== ""} onClick={() => void signIn(server.name)}>
-                      {signingIn === server.name ? "Opening…" : "Sign in again"}
+                    <Button size="small" look="primary" aria-label={`Sign in again to ${server.name}`} busy={signingIn === server.name} disabled={signingIn !== ""} onClick={() => void signIn(server.name)}>
+                      Sign in again
                     </Button>
                   )}
                   <Button size="small" look="quiet" aria-label={`Remove ${server.name}`} onClick={() => setRemoving(server)}>Remove</Button>
@@ -95,7 +96,7 @@ export function McpPage() {
           </ul>
         )}
       </section>
-      <AddServer existing={list.data ?? []} onAdded={reload} />
+      {!list.isPending && <AddServer existing={list.data ?? []} onAdded={reload} />}
       {removing && (
         <Confirm title={`Remove ${removing.name}?`} action="Remove server" onClose={() => setRemoving(null)} onConfirm={async () => {
           await api("DELETE", `/me/mcp-servers/${segment(removing.name)}`)
@@ -141,7 +142,7 @@ function AddServer({ existing, onAdded }: { existing: McpServer[]; onAdded: () =
       e.preventDefault()
       void add()
     }}>
-      <h2 className="text-lg font-semibold">Add a server</h2>
+      <h2 className="text-sm font-semibold">Add a server</h2>
       <Field label="Name" help={replaces ? "This replaces the server that has this name, and its sign-in." : "Lower case letters, digits, - and _."}>
         {(ids) => <Input {...ids} required maxLength={40} value={name} autoCapitalize="off" autoComplete="off" spellCheck={false} onChange={(e) => setName(e.target.value.toLowerCase())} />}
       </Field>
@@ -171,8 +172,8 @@ function AddServer({ existing, onAdded }: { existing: McpServer[]; onAdded: () =
       <ErrorNote>{problem}</ErrorNote>
       <DoneNote>{done}</DoneNote>
       <div>
-        <Button type="submit" look="primary" disabled={busy || !name.trim() || !url.trim() || (auth === "key" && !secret.value.trim())}>
-          {busy ? "Asking the server…" : auth === "oauth" ? "Add and sign in" : replaces ? "Replace server" : "Add server"}
+        <Button type="submit" look="primary" busy={busy} disabled={!name.trim() || !url.trim() || (auth === "key" && !secret.value.trim())}>
+          {auth === "oauth" ? "Add and sign in" : replaces ? "Replace server" : "Add server"}
         </Button>
       </div>
     </form>

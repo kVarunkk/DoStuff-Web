@@ -1,14 +1,17 @@
-import { ArrowDown, ChevronRight } from "lucide-react"
-import { memo, useEffect, useLayoutEffect, useRef, useState } from "react"
+import {
+  ArrowDown, Bot, ChevronRight, CircleHelp, FileText, GitPullRequest, Globe, ListTodo, Pencil, Search, SquareTerminal, Wrench, type LucideIcon,
+} from "lucide-react"
+import { memo, useLayoutEffect, useRef, useState } from "react"
 import { Diff } from "@/components/diff"
 import { LongText } from "@/components/long-text"
 import { Markdown } from "@/components/markdown"
 import { Outside } from "@/components/page"
 import { Button } from "@/components/ui/button"
-import { Loading } from "@/components/ui/notes"
 import { cn } from "@/lib/cn"
 import { cost, duration, oneLine, safeHref } from "@/lib/text"
 import { isBusy, STARTING, type Feed, type Item } from "./feed"
+import { TranscriptWaiting } from "./skeleton"
+import { useNow } from "./tasks"
 
 const SHOWN = 200 // steps on the page; older ones come on request, so thousands stay fast (REQ-23)
 const NEAR_END_PX = 60
@@ -36,14 +39,14 @@ export function Transcript({ feed, ready }: { feed: Feed; ready: boolean }) {
   return (
     <div className="relative min-h-0 flex-1">
       <div ref={box} role="log" aria-label="Transcript" aria-live="off" tabIndex={0}
-        className="relative h-full overflow-y-auto px-4 [overflow-anchor:none]"
+        className="relative h-full overflow-y-auto px-4 [overflow-anchor:none] [scrollbar-gutter:stable]"
         onScroll={(e) => {
           const { scrollHeight, scrollTop, clientHeight } = e.currentTarget
           const near = scrollHeight - scrollTop - clientHeight < NEAR_END_PX
           if (near !== atEnd) setPinned(near ? null : first)
         }}>
         <div className="mx-auto max-w-3xl py-6">
-          {!ready && <Loading>Loading the conversation…</Loading>}
+          {!ready && <TranscriptWaiting />}
           {ready && first > 0 && (
             <Button size="small" className="mb-4" onClick={() => {
               heightBefore.current = box.current?.scrollHeight ?? null
@@ -58,7 +61,7 @@ export function Transcript({ feed, ready }: { feed: Feed; ready: boolean }) {
         </div>
       </div>
       {!atEnd && (
-        <Button size="small" onClick={() => setPinned(null)} className="absolute bottom-3 left-1/2 -translate-x-1/2">
+        <Button size="small" onClick={() => setPinned(null)} className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full shadow-md shadow-black/10">
           <ArrowDown aria-hidden className="size-4" />Go to the latest
         </Button>
       )}
@@ -67,19 +70,15 @@ export function Transcript({ feed, ready }: { feed: Feed; ready: boolean }) {
 }
 
 function Working({ feed }: { feed: Feed }) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [])
+  const now = useNow()
   const word = feed.cancelling ? "Cancelling…"
     : STARTING.includes(feed.status) ? "Sandbox starting…"
       : feed.open.length ? "Waiting for your answer" : "Working…"
   return (
-    <p className="mt-4 flex items-center gap-2 text-sm text-muted">
-      <span aria-hidden className="working-mark size-2.5 rounded-full bg-primary" />
+    <p className="mt-5 flex items-center gap-2.5 text-sm text-muted">
+      <span aria-hidden className="working-mark size-2 rounded-full bg-accent" />
       <span role="status">{word}</span>
-      {feed.turnStartedAt !== null && <span aria-hidden>{duration((now - feed.turnStartedAt) / 1000)}</span>}
+      {feed.turnStartedAt !== null && <span aria-hidden className="tabular-nums">{duration((now - feed.turnStartedAt) / 1000)}</span>}
     </p>
   )
 }
@@ -91,14 +90,14 @@ const Step = memo(function Step({ item }: { item: Item }) {
   switch (item.kind) {
     case "prompt":
       return (
-        <li className="mt-8 border-l-4 border-primary bg-surface py-2.5 pr-3 pl-4 first:mt-0">
+        <li className="mt-9 ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-md bg-surface px-4 py-2.5 first:mt-0">
           <span className="sr-only">You asked: </span>
-          <LongText text={item.text} className="[&_pre]:font-sans [&_pre]:text-base" />
+          <LongText text={item.text} className="[&_pre]:font-sans [&_pre]:text-[0.9375rem]" />
         </li>
       )
     case "reply":
       return (
-        <li className="mt-4">
+        <li className="mt-5">
           <Markdown text={item.text} />
           {item.interrupted && <p className="mt-1 text-sm text-muted">This reply was interrupted.</p>}
         </li>
@@ -106,10 +105,10 @@ const Step = memo(function Step({ item }: { item: Item }) {
     case "tool":
       return <ToolStep item={item} />
     case "diff":
-      return <li className="my-1.5 ml-5"><Diff text={item.text} label="Change made" /></li>
+      return <li className="mt-2 mb-3 sm:ml-6.5"><Diff text={item.text} label="Change made" /></li>
     case "note":
       return (
-        <li className={cn("mt-2", NOTE[item.tone])}>
+        <li className={cn("mt-2.5", NOTE[item.tone])}>
           <LongText text={item.tone === "bad" ? `Error: ${item.text}` : item.text} className="[&_pre]:font-sans [&_pre]:text-sm" />
         </li>
       )
@@ -117,14 +116,15 @@ const Step = memo(function Step({ item }: { item: Item }) {
       const href = safeHref(item.url)
       const name = `Pull request #${item.number}`
       return (
-        <li className="mt-3 rounded-md bg-good-wash px-3 py-2">
-          {href ? <Outside href={href} className="font-semibold underline underline-offset-2">{name}</Outside> : name} is open.
+        <li className="mt-4 flex items-center gap-2.5 rounded-xl border bg-raised px-4 py-3 text-sm">
+          <GitPullRequest aria-hidden className="size-4 shrink-0 text-good" />
+          <span>          {href ? <Outside href={href} className="font-medium underline underline-offset-2">{name}</Outside> : name} is open.</span>
         </li>
       )
     }
     case "done":
       return (
-        <li className="mt-3 text-sm text-muted">
+        <li className="mt-4 text-xs text-muted">
           {OUTCOME[item.outcome]}
           {item.seconds !== null && `${item.outcome === "worked" ? " for" : " after"} ${duration(item.seconds)}`}
           {item.usd !== null && `, ${cost(item.usd)}`}
@@ -133,21 +133,28 @@ const Step = memo(function Step({ item }: { item: Item }) {
   }
 })
 
+const ICONS: [RegExp, LucideIcon][] = [
+  [/shell|bash|command|terminal/, SquareTerminal], [/edit|write|patch/, Pencil], [/web|fetch/, Globe], [/grep|glob|search|find/, Search],
+  [/read|file/, FileText], [/agent|message/, Bot], [/todo/, ListTodo], [/ask/, CircleHelp], [/pull|_pr/, GitPullRequest],
+]
+
 function ToolStep({ item }: { item: Extract<Item, { kind: "tool" }> }) {
   const opensItself = item.name === "ask_user" && item.result !== null // the answers are the whole point
   const rest = item.label.startsWith(item.name) ? item.label.slice(item.name.length) : item.label
   const argument = oneLine(rest.slice(0, 2000).replace(/^\(/, "").replace(/\)$/, ""))
+  const Icon = ICONS.find(([names]) => names.test(item.name))?.[1] ?? Wrench
   return (
-    <li className="mt-1.5 border-l pl-3">
+    <li className="mt-0.5 [:not(:has(summary))+&]:mt-3">
       <details className="group" open={opensItself || undefined}>
-        <summary className="flex list-none items-center gap-2 rounded-sm py-0.5 font-mono text-[0.8125rem] [&::-webkit-details-marker]:hidden">
-          <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted group-open:rotate-90" />
-          {item.agent && <span className="shrink-0 text-muted">{oneLine(item.agent)}</span>}
-          <span className="shrink-0 font-semibold">{oneLine(item.name)}</span>
-          <span className="truncate text-muted">{argument.slice(0, 300)}</span>
+        <summary className="-mx-2 flex list-none items-center gap-2.5 rounded-lg px-2 py-1 text-[0.8125rem] text-muted hover:bg-surface hover:text-foreground pointer-coarse:py-2 [&::-webkit-details-marker]:hidden">
+          <Icon aria-hidden className={cn("size-4 shrink-0", item.result === null && "working-mark text-accent")} />
+          {item.agent && <span className="shrink-0">{oneLine(item.agent)}</span>}
+          <span className="shrink-0 text-foreground">{oneLine(item.name)}</span>
+          <span className="min-w-0 flex-1 truncate font-mono text-xs">{argument.slice(0, 300)}</span>
           {item.result === null && <span className="sr-only">(no result yet)</span>}
+          <ChevronRight aria-hidden className="size-3.5 shrink-0 transition-transform group-open:rotate-90" />
         </summary>
-        <div className="my-1.5 ml-5 grid gap-2 bg-surface p-3">
+        <div className="mt-1 mb-2.5 grid gap-2 rounded-lg border bg-raised p-3 sm:ml-6.5">
           {argument.length > 60 && <LongText text={item.label} className="border-b pb-2" />}
           {item.result === null ? <p className="text-sm text-muted">No result yet.</p> : <LongText text={item.result || "(no output)"} />}
         </div>

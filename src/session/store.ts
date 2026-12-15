@@ -1,7 +1,7 @@
 // What the session page shows and does, outside React: the feed, the prompts waiting for a turn, and the actions.
 import { api, ApiError, segment, sentence } from "@/lib/api"
 import type { Answer, SessionDetail, StreamMessage } from "@/lib/types"
-import { caughtUp, ENDED, isBusy, newFeed, reduce, type Feed } from "./feed"
+import { caughtUp, ENDED, isBusy, newFeed, reduce, type Feed, type Task } from "./feed"
 import { watch, type Verdict } from "./stream"
 
 const FLUSH_MS = 40 // messages that arrive together are drawn together
@@ -168,6 +168,23 @@ export class SessionStore {
     } catch (error) {
       this.onError(error)
       this.set({ feed: { ...this.view.feed, cancelling: false }, problem: sentence(error) })
+    }
+  }
+
+  /** Ends one background agent or job. Its end comes through the stream. */
+  stopTask = (task: Task): Promise<void> =>
+    this.ask(`/sessions/${segment(this.id)}/tasks/stop`, { target: task.target, id: task.id })
+
+  /** The turn goes on without what it waits for, which keeps running (the terminal's Ctrl+B). */
+  toBackground = (): Promise<void> => this.ask(`/sessions/${segment(this.id)}/tasks/background`)
+
+  private async ask(path: string, body?: object): Promise<void> {
+    this.set({ problem: "" })
+    try {
+      await api("POST", path, body ? { body } : {})
+    } catch (error) {
+      this.onError(error)
+      this.set({ problem: sentence(error) })
     }
   }
 

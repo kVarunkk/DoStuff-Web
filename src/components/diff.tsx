@@ -8,7 +8,7 @@ const MAX_LINE = 2000
 
 function look(line: string): string {
   if (/^(\+\+\+|---|diff |index |new file|deleted file|similarity|rename )/.test(line)) return "text-muted"
-  if (line.startsWith("@@")) return "text-primary"
+  if (line.startsWith("@@")) return "text-accent"
   if (line.startsWith("+")) return "bg-good-wash"
   if (line.startsWith("-")) return "bg-bad-wash"
   return ""
@@ -19,8 +19,8 @@ export function Diff({ text, label }: { text: string; label: string }) {
   const [shown, setShown] = useState(STEP)
   const lines = text.replace(/\n$/, "").split("\n")
   return (
-    <div className="rounded-sm border border-border">
-      <pre tabIndex={0} aria-label={label} className="overflow-x-auto py-1 font-mono text-[0.8125rem] leading-normal">
+    <div className="overflow-hidden rounded-lg border bg-raised">
+      <pre tabIndex={0} aria-label={label} className="overflow-x-auto py-1 font-mono text-xs leading-relaxed">
         <code className="inline-block min-w-full">
           {lines.slice(0, shown).map((line, i) => (
             <span key={i} className={cn("block px-3 whitespace-pre", look(line))}>
