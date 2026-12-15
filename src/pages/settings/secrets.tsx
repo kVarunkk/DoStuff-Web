@@ -88,7 +88,7 @@ function AddForm({ existing, onSaved }: { existing: ProxySecret[]; onSaved: () =
     }}>
       <RepoPicker value={repo} onChange={setRepo} />
       <Field label="Name" help={replaces ? "This replaces the secret that has this name." : "Lower case letters, digits, - and _."}>
-        {(ids) => <Input {...ids} required maxLength={40} value={name} autoCapitalize="off" autoComplete="off" spellCheck={false} onChange={(e) => setName(e.target.value)} />}
+        {(ids) => <Input {...ids} required maxLength={40} value={name} autoCapitalize="off" autoComplete="off" spellCheck={false} onChange={(e) => setName(e.target.value.toLowerCase())} />}
       </Field>
       <Field label="Address" help="The key is only added to requests that start with it.">
         {(ids) => <Input {...ids} type="url" required maxLength={500} value={url} placeholder="https://api.example.com/v1" onChange={(e) => setUrl(e.target.value)} />}

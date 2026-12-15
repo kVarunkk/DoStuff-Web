@@ -113,7 +113,7 @@ describe("app secrets", () => {
     open("/settings/secrets")
     await screen.findByRole("heading", { name: "octocat/hello" })
     await userEvent.type(screen.getByLabelText("Repository"), "octocat/hello")
-    await userEvent.type(screen.getByLabelText("Name"), "stripe")
+    await userEvent.type(screen.getByLabelText("Name"), "Stripe")
     await userEvent.type(screen.getByLabelText("Address"), "https://api.stripe.com/v1")
     await userEvent.type(screen.getByLabelText("Key"), SECRET)
     expect(screen.getByText("This replaces the secret that has this name.")).toBeInTheDocument()
@@ -145,7 +145,7 @@ describe("MCP servers", () => {
   async function fill(kind?: string) {
     open("/settings/mcp")
     const form = within(await screen.findByRole("form", { name: "Add a server" }))
-    await userEvent.type(form.getByLabelText("Name"), "linear")
+    await userEvent.type(form.getByLabelText("Name"), "Linear")
     await userEvent.type(form.getByLabelText("Address"), "https://mcp.linear.app/mcp")
     if (kind) await userEvent.selectOptions(form.getByLabelText("How you sign in"), kind)
     return form

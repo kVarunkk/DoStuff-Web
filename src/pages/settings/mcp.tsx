@@ -143,7 +143,7 @@ function AddServer({ existing, onAdded }: { existing: McpServer[]; onAdded: () =
     }}>
       <h2 className="text-lg font-semibold">Add a server</h2>
       <Field label="Name" help={replaces ? "This replaces the server that has this name, and its sign-in." : "Lower case letters, digits, - and _."}>
-        {(ids) => <Input {...ids} required maxLength={40} value={name} autoCapitalize="off" autoComplete="off" spellCheck={false} onChange={(e) => setName(e.target.value)} />}
+        {(ids) => <Input {...ids} required maxLength={40} value={name} autoCapitalize="off" autoComplete="off" spellCheck={false} onChange={(e) => setName(e.target.value.toLowerCase())} />}
       </Field>
       <Field label="Address">
         {(ids) => <Input {...ids} type="url" required maxLength={500} value={url} placeholder="https://mcp.example.com/mcp" onChange={(e) => setUrl(e.target.value)} />}
