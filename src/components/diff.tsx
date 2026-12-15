@@ -1,0 +1,39 @@
+import { useState } from "react"
+import { cn } from "@/lib/cn"
+import { plural } from "@/lib/text"
+import { Button } from "./ui/button"
+
+const STEP = 400
+const MAX_LINE = 2000
+
+function look(line: string): string {
+  if (/^(\+\+\+|---|diff |index |new file|deleted file|similarity|rename )/.test(line)) return "text-muted"
+  if (line.startsWith("@@")) return "text-primary"
+  if (line.startsWith("+")) return "bg-good-wash"
+  if (line.startsWith("-")) return "bg-bad-wash"
+  return ""
+}
+
+/** A unified diff. The + and - at the start of each line say what the colour says. */
+export function Diff({ text, label }: { text: string; label: string }) {
+  const [shown, setShown] = useState(STEP)
+  const lines = text.replace(/\n$/, "").split("\n")
+  return (
+    <div className="rounded-sm border border-border">
+      <pre tabIndex={0} aria-label={label} className="overflow-x-auto py-1 font-mono text-[0.8125rem] leading-normal">
+        <code className="inline-block min-w-full">
+          {lines.slice(0, shown).map((line, i) => (
+            <span key={i} className={cn("block px-3 whitespace-pre", look(line))}>
+              {line.length > MAX_LINE ? `${line.slice(0, MAX_LINE)}… (line cut)` : line || " "}
+            </span>
+          ))}
+        </code>
+      </pre>
+      {lines.length > shown && (
+        <Button size="small" className="m-2" onClick={() => setShown(shown + STEP * 5)}>
+          Show more ({plural(lines.length - shown, "line")} left)
+        </Button>
+      )}
+    </div>
+  )
+}

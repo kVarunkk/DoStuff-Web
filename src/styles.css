@@ -1,0 +1,86 @@
+@import "tailwindcss";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+@import "@fontsource-variable/atkinson-hyperlegible-mono";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --background: #fafbfd;
+  --surface: #eff3f8;
+  --border: #cbd5e1;
+  --foreground: #18212d;
+  --muted: #526071;
+  --primary: #1f5bb8;
+  --on-primary: #ffffff;
+  --good: #1a6b3c;
+  --bad: #b3261e;
+  --warn: #855300;
+  --good-wash: #dff3e6;
+  --bad-wash: #fbe6e4;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --background: #161b23;
+  --surface: #1f2630;
+  --border: #384352;
+  --foreground: #e3e8ef;
+  --muted: #a0acbc;
+  --primary: #8ab4f8;
+  --on-primary: #10203a;
+  --good: #81c995;
+  --bad: #f2a19b;
+  --warn: #e5c07b;
+  --good-wash: #1d3529;
+  --bad-wash: #43282a;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+  --color-good-wash: var(--good-wash);
+  --color-bad-wash: var(--bad-wash);
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
+  h1, h2, h3 { text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  button:not(:disabled), summary, select { cursor: pointer; }
+  dialog::backdrop { background: rgb(8 12 18 / 0.6); }
+}
+
+@layer components {
+  /* Model text. The only place Markdown becomes HTML is components/markdown.tsx. */
+  .prose-agent { overflow-wrap: anywhere; line-height: 1.6; }
+  .prose-agent > * + * { margin-top: 0.75em; }
+  .prose-agent :is(h1, h2, h3, h4, h5, h6) { font-weight: 650; margin-top: 1.2em; }
+  .prose-agent h1 { font-size: 1.25em; }
+  .prose-agent h2 { font-size: 1.15em; }
+  .prose-agent :is(ul, ol) { padding-left: 1.4em; }
+  .prose-agent ul { list-style: disc; }
+  .prose-agent ol { list-style: decimal; }
+  .prose-agent a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+  .prose-agent code { font-family: var(--font-mono); font-size: 0.92em; background: var(--surface); padding: 0.1em 0.3em; border-radius: 3px; }
+  .prose-agent pre { background: var(--surface); padding: 0.75em 1em; border-radius: 4px; overflow-x: auto; overflow-wrap: normal; }
+  .prose-agent pre code { background: none; padding: 0; }
+  .prose-agent blockquote { border-left: 3px solid var(--border); padding-left: 0.9em; color: var(--muted); }
+  .prose-agent table { display: block; overflow-x: auto; border-collapse: collapse; }
+  .prose-agent :is(th, td) { border: 1px solid var(--border); padding: 0.3em 0.6em; text-align: left; }
+
+  .working-mark { animation: working 1.4s ease-in-out infinite; }
+  @keyframes working { 50% { opacity: 0.25; } }
+  @media (prefers-reduced-motion: reduce) { .working-mark { animation: none; } }
+}
