@@ -31,7 +31,7 @@ export function Composer({ store, view }: { store: SessionStore; view: SessionVi
         </ul>
       )}
       <ErrorNote>{problem}</ErrorNote>
-      <Textarea aria-label="Message" aria-describedby="message-help" rows={draft.split("\n").length > 3 ? 6 : 2} value={draft}
+      <Textarea id="message" aria-label="Message" aria-describedby="message-help" rows={draft.split("\n").length > 3 ? 6 : 2} value={draft}
         disabled={connection === "signed_out"}
         placeholder={ended ? "Send a message to start this session again" : "Ask for a change or the next step"}
         onChange={(e) => store.setDraft(e.target.value)}

@@ -6,7 +6,7 @@ export default ts.config(
   { ignores: ["dist", "node_modules", "playwright-report", "test-results"] },
   js.configs.recommended,
   ...ts.configs.recommended,
-  hooks.configs.flat.recommended,
+  { ...hooks.configs.flat.recommended, files: ["src/**"] },
   {
     rules: {
       "no-restricted-syntax": ["error", {

@@ -24,7 +24,7 @@ describe("model keys", () => {
   it("stores a key and forgets it", async () => {
     const server = fakeServer({ ...routes, "PUT /me/model-keys/google": undefined })
     open("/settings/keys")
-    await userEvent.click(await screen.findByRole("button", { name: "Add the google key" }))
+    await userEvent.click(await screen.findByRole("button", { name: "Add key for google" }))
     await userEvent.type(screen.getByLabelText("API key for google"), SECRET)
     await userEvent.click(screen.getByRole("button", { name: "Save key" }))
     expect(await screen.findByText(/google accepted the key/)).toBeInTheDocument()
@@ -201,7 +201,7 @@ describe("MCP servers", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Remove notion" }))
     await userEvent.click(screen.getByRole("button", { name: "Remove server" }))
     await waitFor(() => expect(fake.of("DELETE /me/mcp-servers/notion")).toHaveLength(1))
-    await userEvent.click(screen.getByRole("button", { name: "Sign in to notion" }))
+    await userEvent.click(screen.getByRole("button", { name: "Sign in again to notion" }))
     await waitFor(() => expect(goTo).toHaveBeenCalledWith("https://notion.so/a"))
     expect(fake.of("POST /me/mcp-servers/notion/signin")[0]!.body).toEqual({ return_to: "/settings/mcp" })
   })

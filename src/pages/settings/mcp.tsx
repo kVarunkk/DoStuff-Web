@@ -84,7 +84,7 @@ export function McpPage() {
                 </div>
                 <div className="flex gap-2">
                   {server.status === "signin_needed" && (
-                    <Button size="small" look="primary" aria-label={`Sign in to ${server.name}`} disabled={signingIn !== ""} onClick={() => void signIn(server.name)}>
+                    <Button size="small" look="primary" aria-label={`Sign in again to ${server.name}`} disabled={signingIn !== ""} onClick={() => void signIn(server.name)}>
                       {signingIn === server.name ? "Opening…" : "Sign in again"}
                     </Button>
                   )}

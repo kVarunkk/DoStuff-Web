@@ -10,7 +10,7 @@ import { ApiError, sentence, signInUrl } from "@/lib/api"
 import { useAuthProblem } from "@/lib/auth"
 import { session as sessionQuery, workspace as workspaceQuery } from "@/lib/queries"
 import { cost, count, oneLine, plural, safeHref } from "@/lib/text"
-import type { SessionDetail } from "@/lib/types"
+import type { Answer, SessionDetail } from "@/lib/types"
 import { ChangedFiles } from "@/session/changed-files"
 import { Composer } from "@/session/composer"
 import { caughtUp, ENDED, STARTING } from "@/session/feed"
@@ -60,6 +60,13 @@ function LiveSession({ session }: { session: SessionDetail }) {
   const tokens = feed.tokensIn + feed.tokensOut
   const usd = Math.max(feed.usd, session.spent_usd)
 
+  // The card that had the keyboard's focus goes away with its answer: the message box is next
+  async function answer(body: Answer) {
+    const problem = await store.answer(body)
+    if (!problem) document.getElementById("message")?.focus()
+    return problem
+  }
+
   if (connection === "gone") return <NotFound what="This session was deleted." />
   return (
     <div className="flex h-full flex-col">
@@ -105,7 +112,7 @@ function LiveSession({ session }: { session: SessionDetail }) {
             <div className="mx-auto grid max-w-3xl gap-3">
               {connection === "signed_out"
                 ? <p>You're signed out. <a className="text-primary underline" href={signInUrl(`/sessions/${session.id}`)}>Sign in again</a> to go on watching.</p>
-                : ready && feed.open.map((question) => <QuestionCard key={question.id} question={question} onAnswer={store.answer} />)}
+                : ready && feed.open.map((question) => <QuestionCard key={question.id} question={question} onAnswer={answer} />)}
               <Composer store={store} view={view} />
             </div>
           </div>

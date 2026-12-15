@@ -60,7 +60,7 @@ function Header() {
   const link = ({ isActive }: { isActive: boolean }) =>
     cn("rounded-md px-2.5 py-1.5 text-sm", isActive ? "bg-surface font-semibold" : "text-muted hover:text-foreground")
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-4 py-2">
+    <header className="flex flex-wrap items-center gap-x-1 gap-y-1 border-b px-4 py-2 sm:gap-x-4">
       <Link to="/" className="mr-1 flex items-center gap-2 font-semibold"><img src="/icon.svg" alt="" className="size-6" />dostuff</Link>
       <nav aria-label="Main" className="order-last flex w-full items-center gap-0.5 overflow-x-auto sm:order-none sm:w-auto">
         <NavLink to="/" end className={link}>Sessions</NavLink>
@@ -68,7 +68,7 @@ function Header() {
         <NavLink to="/memory" className={link}>Memory</NavLink>
         <NavLink to="/settings" className={link}>Settings</NavLink>
       </nav>
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex items-center sm:gap-2">
         <Link to="/sessions/new" className={buttonLook({ look: "primary", size: "small" })}><Plus aria-hidden className="size-4" />New session</Link>
         <ThemeButton />
         {user && (

@@ -59,7 +59,7 @@ function Provider({ provider, stored }: { provider: string; stored: ModelKey | u
           <p className="text-sm text-muted">{stored ? <>Stored, ends in <span className="font-mono">{stored.last4}</span>, since {day(stored.updated_at)}</> : "Not stored"}</p>
         </div>
         <div className="flex gap-2">
-          <Button size="small" aria-expanded={open} aria-label={`${stored ? "Replace" : "Add"} the ${provider} key`} onClick={() => {
+          <Button size="small" aria-expanded={open} aria-label={stored ? `Replace the ${provider} key` : `Add key for ${provider}`} onClick={() => {
             setOpen(!open)
             setDone("")
             secret.take()
