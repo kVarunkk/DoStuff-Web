@@ -1,5 +1,5 @@
 import { MenuButton } from "@/components/shell"
-import { Bone, BoneLine, Waiting } from "@/components/ui/skeleton"
+import { Bone, BoneLine, Waiting } from "@/components/waiting"
 
 /** A conversation that is still being read. */
 export function TranscriptWaiting() {
@@ -30,7 +30,7 @@ export function SessionWaiting() {
       </div>
       <div className="min-h-0 flex-1 overflow-hidden px-4 [scrollbar-gutter:stable]"><div className="mx-auto max-w-3xl py-6"><TranscriptWaiting /></div></div>
       <div aria-hidden className="shrink-0 overflow-hidden [scrollbar-gutter:stable] px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4">
-        <div className="mx-auto h-25 max-w-3xl rounded-2xl border bg-raised" />
+        <div className="mx-auto h-25 max-w-3xl rounded-2xl border bg-card" />
       </div>
     </div>
   )

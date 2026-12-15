@@ -61,7 +61,8 @@ Content-Security-Policy. It takes `SITE`, `API` and `ROOT` from the environment.
 | `src/session/stream.ts`, `store.ts` | The WebSocket with its retries; queued messages, cancel, answers |
 | `src/session/tasks.tsx` | Agents and shell jobs that run on next to the conversation |
 | `src/components/shell.tsx` | The sidebar, a drawer below `lg`, and everything around a page |
-| `src/styles.css` | Colours for both themes, fonts |
+| `src/styles.css` | Colours for both themes, fonts; the names are shadcn's |
+| `src/components/ui/` | shadcn components on Base UI (`npx shadcn add <name>`, then import `cn` from `@/lib/cn`). Use these, not the browser's own controls |
 | `src/components/markdown.tsx` | The only place where the agent's text becomes HTML |
 | `src/lib/secret.ts` | Keys on their way to the server; never in a cache, in storage or in an address |
 

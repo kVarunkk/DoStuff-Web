@@ -11,7 +11,7 @@ export function SettingsLayout() {
       <nav aria-label="Settings" className="flex gap-1 overflow-x-auto px-4 pt-2 md:flex-col md:gap-px md:pt-10">
         {PAGES.map(([path, name]) => (
           <NavLink key={path} to={`/settings/${path}`} className={({ isActive }) =>
-            cn("rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap pointer-coarse:py-2.5", isActive ? "bg-surface" : "text-muted hover:text-foreground")}>
+            cn("rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap pointer-coarse:py-2.5", isActive ? "bg-muted" : "text-muted-foreground hover:text-foreground")}>
             {name}
           </NavLink>
         ))}

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { goTo } from "@/lib/navigate"
 import type { Session } from "@/lib/types"
 import { setupSteps } from "@/pages/setup"
-import { open } from "@/test/render"
+import { choose, open } from "@/test/render"
 import { fail, fakeServer, REPOS } from "@/test/server"
 
 vi.mock("@/lib/navigate", () => ({ goTo: vi.fn() }))
@@ -106,7 +106,7 @@ describe("the list", () => {
   it("filters by status, in the address", async () => {
     const server = fakeServer({ "GET /sessions": { sessions: [] } })
     const { router } = open("/")
-    await userEvent.selectOptions(await screen.findByRole("combobox"), "failed")
+    await choose(await screen.findByRole("combobox"), "Failed")
     expect(await screen.findByText("No session is failed.")).toBeVisible()
     expect(router.state.location.search).toBe("?status=failed")
     expect(server.of("GET /sessions").at(-1)!.url.searchParams.get("status")).toBe("failed")
@@ -121,7 +121,7 @@ describe("the list", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Delete Session 1" }))
     expect(server.of("DELETE /sessions/s1")).toHaveLength(0)
     await userEvent.click(screen.getByRole("button", { name: "Delete session" }))
-    expect(await within(screen.getByRole("dialog")).findByText("Stop the session first.")).toBeVisible()
+    expect(await within(screen.getByRole("alertdialog")).findByText("Stop the session first.")).toBeVisible()
   })
 })
 

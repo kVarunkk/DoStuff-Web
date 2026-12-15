@@ -129,10 +129,10 @@ describe("questions", () => {
       ],
     })
     const button = screen.getByRole("button", { name: "Send answers" })
-    await userEvent.click(screen.getByLabelText("C"))
-    await userEvent.click(screen.getByLabelText("A"))
+    await userEvent.click(screen.getByRole("checkbox", { name: "C" }))
+    await userEvent.click(screen.getByRole("checkbox", { name: "A" }))
     await userEvent.type(screen.getByLabelText("Your own answer to: Which?"), "and D")
-    await userEvent.click(screen.getByLabelText("Y"))
+    await userEvent.click(screen.getByRole("radio", { name: "Y" }))
     expect(button).toBeDisabled()
     await userEvent.type(screen.getByLabelText("Answer to: Why?"), "because")
     await userEvent.click(button)
@@ -202,8 +202,9 @@ describe("changed files", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Stop session" })).toBeInTheDocument())
     expect(screen.queryByRole("button", { name: /^Changes/ })).not.toBeInTheDocument()
     cleanup()
+    FakeSocket.install()
     await live({}, { "GET /sessions/s1/workspace": { ...SPACE, files } })
-    expect(await screen.findByRole("button", { name: `Changes ${files.length}` })).toBeInTheDocument()
+    expect(await screen.findByRole("button", { name: /^Changes ?3$/ })).toBeInTheDocument()
   })
 
   it("is an empty state before the first change", async () => {
@@ -265,7 +266,7 @@ it("stops only after asking", async () => {
   const { server } = await live({ status: "running" }, { "POST /sessions/s1/stop": undefined })
   await userEvent.click(screen.getByRole("button", { name: "Stop session" }))
   expect(server.of("POST /sessions/s1/stop")).toHaveLength(0)
-  await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Stop session" }))
+  await userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Stop session" }))
   await waitFor(() => expect(server.of("POST /sessions/s1/stop")).toHaveLength(1))
 })
 

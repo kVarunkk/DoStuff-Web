@@ -1,8 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Field, Input, Textarea } from "@/components/ui/field"
-import { ErrorNote } from "@/components/ui/notes"
+import { FormField } from "@/components/form"
+import { Checkbox } from "@/components/ui/checkbox"
+import { FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { ErrorNote } from "@/components/notes"
 import { useAction } from "@/lib/action"
 import { api, segment } from "@/lib/api"
 import { session as sessionQuery } from "@/lib/queries"
@@ -24,24 +28,22 @@ export function PullRequestForm({ session, onClose }: { session: SessionDetail; 
   })
 
   return (
-    <form aria-label="Open a pull request" className="mt-3 grid max-w-2xl gap-3 border-t pt-3" onSubmit={(e) => {
+    <form noValidate aria-label="Open a pull request" className="mt-3 grid max-w-2xl gap-3 border-t pt-3" onSubmit={(e) => {
       e.preventDefault()
       void open()
     }}>
-      <p className="text-sm text-muted">From {session.branch} into {session.base_branch}, in your name.</p>
-      <Field label="Title">
+      <p className="text-sm text-muted-foreground">From {session.branch} into {session.base_branch}, in your name.</p>
+      <FormField label="Title">
         {(ids) => <Input {...ids} required autoFocus maxLength={256} value={title} onChange={(e) => setTitle(e.target.value)} />}
-      </Field>
-      <Field label="Description (optional)">
+      </FormField>
+      <FormField label="Description (optional)">
         {(ids) => <Textarea {...ids} rows={3} maxLength={60_000} value={body} onChange={(e) => setBody(e.target.value)} />}
-      </Field>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" className="accent-accent" checked={draft} onChange={(e) => setDraft(e.target.checked)} />Open it as a draft
-      </label>
+      </FormField>
+      <FieldLabel className="font-normal"><Checkbox checked={draft} onCheckedChange={setDraft} />Open it as a draft</FieldLabel>
       <ErrorNote>{problem}</ErrorNote>
       <div className="flex gap-2">
-        <Button type="submit" look="primary" busy={busy} disabled={!title.trim()}>Open pull request</Button>
-        <Button onClick={onClose}>Not now</Button>
+        <Button type="submit" busy={busy} disabled={!title.trim()}>Open pull request</Button>
+        <Button variant="outline" onClick={onClose}>Not now</Button>
       </div>
     </form>
   )

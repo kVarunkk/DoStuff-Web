@@ -4,10 +4,11 @@ import { useSearchParams } from "react-router"
 import { Page } from "@/components/page"
 import { SecretInput } from "@/components/secret-input"
 import { Button } from "@/components/ui/button"
-import { Confirm } from "@/components/ui/confirm"
-import { Field, Input, Select } from "@/components/ui/field"
-import { DoneNote, ErrorNote } from "@/components/ui/notes"
-import { RowsWaiting } from "@/components/ui/skeleton"
+import { Confirm } from "@/components/confirm"
+import { Choice, FormField } from "@/components/form"
+import { Input } from "@/components/ui/input"
+import { DoneNote, ErrorNote } from "@/components/notes"
+import { RowsWaiting } from "@/components/waiting"
 import { useAction } from "@/lib/action"
 import { api, segment, sentence } from "@/lib/api"
 import { goTo } from "@/lib/navigate"
@@ -25,6 +26,8 @@ const ENDINGS: Record<string, string> = {
   not_completed: "The sign-in was not completed.",
   refused: "The server refused the sign-in. Try again.",
 }
+
+const SIGN_INS = [["oauth", "In the browser (OAuth)"], ["key", "With a key"], ["none", "It needs no sign-in"]] as const
 
 type Ending = { ok: string; problem: string }
 
@@ -70,26 +73,26 @@ export function McpPage() {
       <section aria-label="Connected servers">
         {list.error && <ErrorNote>{sentence(list.error)}</ErrorNote>}
         {list.isPending && <RowsWaiting rows={2} lines={["sm", "sm", "sm"]} />}
-        {list.data?.length === 0 && <p className="text-muted">No servers connected yet.</p>}
+        {list.data?.length === 0 && <p className="text-muted-foreground">No servers connected yet.</p>}
         <ErrorNote className="mb-3">{problem}</ErrorNote>
         {Boolean(list.data?.length) && (
-          <ul className="divide-y overflow-hidden rounded-xl border bg-raised [&>li]:px-4">
+          <ul className="divide-y overflow-hidden rounded-xl border bg-card [&>li]:px-4">
             {list.data?.map((server) => (
               <li key={server.name} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
                   <p className="font-medium">{server.name}</p>
-                  <p className="text-muted">{server.url}</p>
+                  <p className="text-muted-foreground">{server.url}</p>
                   <p className={server.status === "ready" ? "text-good" : "text-warn"}>
-                    {server.status === "ready" ? "Ready" : "Sign-in needed"}<span className="text-muted">. {KIND[server.auth]}.</span>
+                    {server.status === "ready" ? "Ready" : "Sign-in needed"}<span className="text-muted-foreground">. {KIND[server.auth]}.</span>
                   </p>
                 </div>
                 <div className="flex gap-2">
                   {server.status === "signin_needed" && (
-                    <Button size="small" look="primary" aria-label={`Sign in again to ${server.name}`} busy={signingIn === server.name} disabled={signingIn !== ""} onClick={() => void signIn(server.name)}>
+                    <Button size="sm" aria-label={`Sign in again to ${server.name}`} busy={signingIn === server.name} disabled={signingIn !== ""} onClick={() => void signIn(server.name)}>
                       Sign in again
                     </Button>
                   )}
-                  <Button size="small" look="quiet" aria-label={`Remove ${server.name}`} onClick={() => setRemoving(server)}>Remove</Button>
+                  <Button size="sm" variant="ghost" aria-label={`Remove ${server.name}`} onClick={() => setRemoving(server)}>Remove</Button>
                 </div>
               </li>
             ))}
@@ -138,41 +141,37 @@ function AddServer({ existing, onAdded }: { existing: McpServer[]; onAdded: () =
   }
 
   return (
-    <form aria-label="Add a server" className="grid max-w-xl gap-4" onSubmit={(e) => {
+    <form noValidate aria-label="Add a server" className="grid max-w-xl gap-4" onSubmit={(e) => {
       e.preventDefault()
       void add()
     }}>
       <h2 className="text-sm font-semibold">Add a server</h2>
-      <Field label="Name" help={replaces ? "This replaces the server that has this name, and its sign-in." : "Lower case letters, digits, - and _."}>
+      <FormField label="Name" help={replaces ? "This replaces the server that has this name, and its sign-in." : "Lower case letters, digits, - and _."}>
         {(ids) => <Input {...ids} required maxLength={40} value={name} autoCapitalize="off" autoComplete="off" spellCheck={false} onChange={(e) => setName(e.target.value.toLowerCase())} />}
-      </Field>
-      <Field label="Address">
-        {(ids) => <Input {...ids} type="url" required maxLength={500} value={url} placeholder="https://mcp.example.com/mcp" onChange={(e) => setUrl(e.target.value)} />}
-      </Field>
-      <Field label="How you sign in">
+      </FormField>
+      <FormField label="Address">
+        {(ids) => <Input {...ids} type="text" inputMode="url" autoCapitalize="off" autoComplete="off" spellCheck={false} required maxLength={500} value={url} placeholder="https://mcp.example.com/mcp" onChange={(e) => setUrl(e.target.value)} />}
+      </FormField>
+      <FormField label="How you sign in">
         {(ids) => (
-          <Select {...ids} value={auth} onChange={(e) => {
-            setAuth(e.target.value as McpServer["auth"])
+          <Choice {...ids} value={auth} options={SIGN_INS} onChange={(one) => {
+            setAuth(one)
             secret.take()
-          }}>
-            <option value="oauth">In the browser (OAuth)</option>
-            <option value="key">With a key</option>
-            <option value="none">It needs no sign-in</option>
-          </Select>
+          }} />
         )}
-      </Field>
+      </FormField>
       {auth === "key" && (
         <>
-          <Field label="Header" help="{key} is where the key goes.">
+          <FormField label="Header" help="{key} is where the key goes.">
             {(ids) => <Input {...ids} required value={header} spellCheck={false} className="font-mono" onChange={(e) => setHeader(e.target.value)} />}
-          </Field>
+          </FormField>
           <SecretInput label="Key" secret={secret} />
         </>
       )}
       <ErrorNote>{problem}</ErrorNote>
       <DoneNote>{done}</DoneNote>
       <div>
-        <Button type="submit" look="primary" busy={busy} disabled={!name.trim() || !url.trim() || (auth === "key" && !secret.value.trim())}>
+        <Button type="submit" busy={busy} disabled={!name.trim() || !url.trim() || (auth === "key" && (!header.trim() || !secret.value.trim()))}>
           {auth === "oauth" ? "Add and sign in" : replaces ? "Replace server" : "Add server"}
         </Button>
       </div>

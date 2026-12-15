@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { goTo } from "@/lib/navigate"
-import { open } from "@/test/render"
+import { choose, open } from "@/test/render"
 import { fail, fakeServer } from "@/test/server"
 
 vi.mock("@/lib/navigate", () => ({ goTo: vi.fn() }))
@@ -61,7 +61,7 @@ describe("agent settings", () => {
     const server = fakeServer({ ...routes, "PUT /me/settings": (body: unknown) => body })
     open("/settings/agent")
     expect(await screen.findByLabelText("Model")).toHaveValue("meta/llama-4")
-    await userEvent.selectOptions(screen.getByLabelText("When the agent wants to do something"), "auto")
+    await choose(screen.getByLabelText("When the agent wants to do something"), "Auto")
     expect(screen.getByText(/The agent never asks/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Save settings" }))
     expect(await screen.findByText("Saved. New sessions use it.")).toBeInTheDocument()
@@ -98,9 +98,10 @@ describe("tokens", () => {
   it("can't end this browser's own, and asks before the others", async () => {
     const server = fakeServer({ ...routes, "DELETE /me/tokens/t1": undefined })
     open("/settings/tokens")
-    await userEvent.click(await screen.findByRole("button", { name: /^Revoke build/ }))
+    const revoke = await screen.findByRole("button", { name: /^Revoke build/ })
     expect(screen.getAllByRole("button", { name: /^Revoke / })).toHaveLength(1)
-    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Revoke" }))
+    await userEvent.click(revoke)
+    await userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Revoke" }))
     await waitFor(() => expect(server.of("DELETE /me/tokens/t1")).toHaveLength(1))
   })
 })
@@ -147,7 +148,7 @@ describe("MCP servers", () => {
     const form = within(await screen.findByRole("form", { name: "Add a server" }))
     await userEvent.type(form.getByLabelText("Name"), "Linear")
     await userEvent.type(form.getByLabelText("Address"), "https://mcp.linear.app/mcp")
-    if (kind) await userEvent.selectOptions(form.getByLabelText("How you sign in"), kind)
+    if (kind) await choose(form.getByLabelText("How you sign in"), { key: "With a key", none: "It needs no sign-in" }[kind]!)
     return form
   }
 

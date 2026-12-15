@@ -2,12 +2,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { FileDiff, GitPullRequest, Power } from "lucide-react"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { useParams, useSearchParams } from "react-router"
+import { IconButton } from "@/components/icon-button"
 import { Outside, usePageTitle } from "@/components/page"
 import { MenuButton } from "@/components/shell"
 import { Status } from "@/components/status"
-import { Button, buttonLook } from "@/components/ui/button"
-import { Confirm } from "@/components/ui/confirm"
-import { ErrorNote } from "@/components/ui/notes"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Toggle } from "@/components/ui/toggle"
+import { Confirm } from "@/components/confirm"
+import { ErrorNote } from "@/components/notes"
 import { ApiError, sentence, signInUrl } from "@/lib/api"
 import { useAuthProblem } from "@/lib/auth"
 import { session as sessionQuery, workspace as workspaceQuery } from "@/lib/queries"
@@ -84,7 +86,7 @@ function LiveSession({ session }: { session: SessionDetail }) {
           <MenuButton />
           <div className="min-w-0 flex-1 max-lg:pl-1">
             <h1 className="truncate text-[0.9375rem] font-semibold">{title}</h1>
-            <div className="flex items-center gap-x-3 overflow-hidden text-xs whitespace-nowrap text-muted">
+            <div className="flex items-center gap-x-3 overflow-hidden text-xs whitespace-nowrap text-muted-foreground">
               <span className="text-foreground">
                 {STARTING.includes(feed.status) ? "Sandbox starting…" : <Status status={feed.status} />}
               </span>
@@ -97,23 +99,22 @@ function LiveSession({ session }: { session: SessionDetail }) {
             </div>
           </div>
           {pr && (
-            <Outside href={pr} className={buttonLook({ size: "small" })}>
+            <Outside href={pr} className={buttonVariants({ variant: "outline", size: "sm" })}>
               <GitPullRequest aria-hidden className="size-4 text-good" /><span className="max-sm:sr-only">Pull request</span>{prItem?.kind === "pr" ? ` #${prItem.number}` : ""}
             </Outside>
           )}
           {canOpenPr && (
-            <Button size="small" look="primary" aria-label="Open pull request" aria-expanded={asking === "pr"} onClick={() => setAsking(asking === "pr" ? null : "pr")}>
+            <Button size="sm" aria-label="Open pull request" aria-expanded={asking === "pr"} onClick={() => setAsking(asking === "pr" ? null : "pr")}>
               <GitPullRequest aria-hidden className="size-4" /><span className="max-sm:hidden">Open pull request</span>
             </Button>
           )}
           {changed > 0 && (
-            <Button size="small" aria-pressed={showFiles} className="aria-pressed:bg-surface"
-              onClick={() => setQuery(showFiles ? {} : { view: "files" }, { replace: true })}>
-              <FileDiff aria-hidden className="size-4" /><span className="max-sm:sr-only">Changes</span><span className="text-muted tabular-nums">{changed}</span>
-            </Button>
+            <Toggle variant="outline" size="sm" pressed={showFiles} onPressedChange={(on) => setQuery(on ? { view: "files" } : {}, { replace: true })}>
+              <FileDiff aria-hidden className="size-4" /><span className="max-sm:sr-only">Changes</span><span className="text-muted-foreground tabular-nums">{changed}</span>
+            </Toggle>
           )}
           {ENDED.includes(feed.status) ? <span aria-hidden className="size-8 pointer-coarse:size-10" /> : (
-            <Button size="icon" look="quiet" aria-label="Stop session" title="Stop session" onClick={() => setAsking("stop")}><Power aria-hidden className="size-4" /></Button>
+            <IconButton label="Stop session" onClick={() => setAsking("stop")}><Power aria-hidden className="size-4" /></IconButton>
           )}
         </div>
         {feed.status === "failed" && <ErrorNote className="mt-2">{feed.error || "The session failed."}</ErrorNote>}
@@ -126,7 +127,7 @@ function LiveSession({ session }: { session: SessionDetail }) {
           <div className="relative max-h-[75%] shrink-0 overflow-y-auto [scrollbar-gutter:stable] px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4">
             <div className="mx-auto grid max-w-3xl gap-3">
               {connection === "signed_out"
-                ? <p>You're signed out. <a className="text-accent underline" href={signInUrl(`/sessions/${session.id}`)}>Sign in again</a> to go on watching.</p>
+                ? <p>You're signed out. <a className="text-signal underline" href={signInUrl(`/sessions/${session.id}`)}>Sign in again</a> to go on watching.</p>
                 : ready && feed.open.map((question) => <QuestionCard key={question.id} question={question} onAnswer={answer} />)}
               {ready && feed.tasks.length > 0 && <Tasks tasks={feed.tasks} onStop={(task) => void store.stopTask(task)} />}
               <Composer store={store} view={view} />

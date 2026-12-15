@@ -14,7 +14,7 @@ export function Page({ title, intro, actions, children }: { title: string; intro
         <h1 className="text-xl font-semibold">{title}</h1>
         {actions}
       </div>
-      {intro && <div className="mt-1.5 max-w-[65ch] text-sm leading-relaxed text-muted">{intro}</div>}
+      {intro && <div className="mt-1.5 max-w-[65ch] text-sm leading-relaxed text-muted-foreground">{intro}</div>}
       <div className="mt-6 grid gap-8">{children}</div>
     </div>
   )
@@ -22,5 +22,5 @@ export function Page({ title, intro, actions, children }: { title: string; intro
 
 /** The outside world, in a new tab that can't reach back. */
 export function Outside({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
-  return <a href={href} target="_blank" rel="noopener noreferrer" className={className ?? "text-accent underline underline-offset-2"}>{children}</a>
+  return <a href={href} target="_blank" rel="noopener noreferrer" className={className ?? "text-signal underline underline-offset-2"}>{children}</a>
 }

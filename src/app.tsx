@@ -1,7 +1,9 @@
+import { CSPProvider } from "@base-ui/react/csp-provider"
 import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { useState } from "react"
 import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from "react-router"
 import { Crashed, Shell, SignInAgain } from "@/components/shell"
+import { TooltipProvider } from "@/components/ui/tooltip"
 import { ApiError } from "@/lib/api"
 import { AuthProblem } from "@/lib/auth"
 import { retry } from "@/lib/queries"
@@ -62,10 +64,14 @@ export function App({ router }: { router?: ReturnType<typeof createBrowserRouter
   return (
     <AuthProblem value={setAuthProblem}>
       <QueryClientProvider client={client}>
-        <div className="flex h-dvh flex-col">
+        <CSPProvider disableStyleElements>
+        <TooltipProvider delay={400}>
+        <div className="isolate flex h-dvh flex-col">
         {authProblem && <SignInAgain code={authProblem} />}
         <div className="min-h-0 flex-1"><RouterProvider router={pages} /></div>
         </div>
+        </TooltipProvider>
+        </CSPProvider>
       </QueryClientProvider>
     </AuthProblem>
   )

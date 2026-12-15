@@ -1,10 +1,12 @@
 import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query"
 import { ChevronRight, RefreshCw, X } from "lucide-react"
 import { useState } from "react"
+import { IconButton } from "@/components/icon-button"
 import { Diff } from "@/components/diff"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Button } from "@/components/ui/button"
-import { ErrorNote } from "@/components/ui/notes"
-import { Bone, RowsWaiting, Waiting } from "@/components/ui/skeleton"
+import { ErrorNote } from "@/components/notes"
+import { Bone, RowsWaiting, Waiting } from "@/components/waiting"
 import { ApiError, sentence } from "@/lib/api"
 import { fileDiff } from "@/lib/queries"
 import { cn } from "@/lib/cn"
@@ -22,33 +24,33 @@ export function ChangedFiles({ id, files, onClose }: { id: string; files: UseQue
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold">Changed files</h2>
         <div className="flex gap-1">
-        <Button size="small" look="quiet" aria-busy={files.isFetching} disabled={files.isFetching} onClick={() => void client.invalidateQueries({ queryKey: ["workspace", id] })}>
+        <Button size="sm" variant="ghost" aria-busy={files.isFetching} disabled={files.isFetching} onClick={() => void client.invalidateQueries({ queryKey: ["workspace", id] })}>
           <RefreshCw aria-hidden className={cn("size-4", files.isFetching && "motion-safe:animate-spin")} />Refresh
         </Button>
-        <Button size="icon" look="quiet" aria-label="Back to the conversation" onClick={onClose}><X aria-hidden className="size-4" /></Button>
+        <IconButton label="Back to the conversation" onClick={onClose}><X aria-hidden className="size-4" /></IconButton>
         </div>
       </div>
-      {nothingYet && <p className="mt-3 text-sm text-muted">No changes yet. They show up here after a turn that changes a file.</p>}
+      {nothingYet && <p className="mt-3 text-sm text-muted-foreground">No changes yet. They show up here after a turn that changes a file.</p>}
       {files.error && !nothingYet && <ErrorNote className="mt-3">{sentence(files.error)}</ErrorNote>}
       {files.isPending && <><div aria-hidden className="mt-1 flex h-5 items-center"><Bone className="w-3/5" /></div><RowsWaiting className="mt-3" rows={4} lines={["small"]} row="py-2.5" action={false} /></>}
       {space && (
         <>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-sm text-muted-foreground">
             Compared with {space.base}, as of {age(space.as_of)}.
             {space.source === "branch" && " Only what was pushed is shown."}
             {!space.pushed && " Not all of it is pushed yet."}
           </p>
           {space.files.length === 0 && <p className="mt-3 text-sm">No file differs from {space.base}.</p>}
-          <ul className="mt-3 divide-y overflow-hidden rounded-xl border bg-raised ">
+          <ul className="mt-3 divide-y overflow-hidden rounded-xl border bg-card ">
             {space.files.map((file) => (
-              <li key={file.path}>
-                <FileRow file={file} open={open === file.path} onToggle={() => setOpen(open === file.path ? null : file.path)} />
-                {open === file.path && <OneDiff id={id} file={file} />}
-              </li>
+              <Collapsible key={file.path} render={<li />} open={open === file.path} onOpenChange={(on) => setOpen(on ? file.path : null)}>
+                <FileRow file={file} />
+                <CollapsibleContent><OneDiff id={id} file={file} /></CollapsibleContent>
+              </Collapsible>
             ))}
           </ul>
           {space.truncated.files && (
-            <p className="mt-3 text-sm text-muted">GitHub lists at most {space.files.length} files of a change. There are more on the branch.</p>
+            <p className="mt-3 text-sm text-muted-foreground">GitHub lists at most {space.files.length} files of a change. There are more on the branch.</p>
           )}
         </>
       )}
@@ -56,22 +58,22 @@ export function ChangedFiles({ id, files, onClose }: { id: string; files: UseQue
   )
 }
 
-function FileRow({ file, open, onToggle }: { file: ChangedFile; open: boolean; onToggle: () => void }) {
+function FileRow({ file }: { file: ChangedFile }) {
   return (
-    <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-center gap-x-2.5 px-3 py-2.5 text-left hover:bg-surface">
-      <ChevronRight aria-hidden className={cn("size-3.5 shrink-0 text-muted transition-transform", open && "rotate-90")} />
+    <CollapsibleTrigger className="group flex w-full items-center gap-x-2.5 px-3 py-2.5 text-left hover:bg-muted">
+      <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground transition-transform group-data-panel-open:rotate-90" />
       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5">
       <span className="min-w-0 font-mono text-xs [overflow-wrap:anywhere]">
         {file.old_path && `${fileName(file.old_path)} renamed to `}{fileName(file.path)}
       </span>
-      <span className="text-xs text-muted">{fileName(file.status)}{file.uncommitted && ", not committed"}{file.binary && ", binary"}</span>
+      <span className="text-xs text-muted-foreground">{fileName(file.status)}{file.uncommitted && ", not committed"}{file.binary && ", binary"}</span>
       </span>
       {!file.binary && (
         <span className="shrink-0 font-mono text-xs">
-          <span className="text-good">+{file.additions}</span> <span className="text-bad">-{file.deletions}</span>
+          <span className="text-good">+{file.additions}</span> <span className="text-destructive">-{file.deletions}</span>
         </span>
       )}
-    </button>
+    </CollapsibleTrigger>
   )
 }
 
@@ -89,7 +91,7 @@ function OneDiff({ id, file }: { id: string; file: ChangedFile }) {
   const note = noteOn(diff.data)
   return (
     <div className="px-3 pb-3">
-      {note ? <p className="text-sm text-muted">{note}</p> : <Diff text={diff.data.diff} label={`Diff of ${fileName(file.path)}`} />}
+      {note ? <p className="text-sm text-muted-foreground">{note}</p> : <Diff text={diff.data.diff} label={`Diff of ${fileName(file.path)}`} />}
     </div>
   )
 }

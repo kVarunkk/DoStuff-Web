@@ -3,9 +3,9 @@ import { CircleCheck, CircleDashed } from "lucide-react"
 import type { ReactNode } from "react"
 import { Link } from "react-router"
 import { Outside, Page } from "@/components/page"
-import { buttonLook } from "@/components/ui/button"
-import { ErrorNote } from "@/components/ui/notes"
-import { RowsWaiting } from "@/components/ui/skeleton"
+import { buttonVariants } from "@/components/ui/button"
+import { ErrorNote } from "@/components/notes"
+import { RowsWaiting } from "@/components/waiting"
 import { sentence } from "@/lib/api"
 import { agentSettings, modelKeys, repos } from "@/lib/queries"
 import type { AgentSettings, ModelKeys, RepoList } from "@/lib/types"
@@ -26,16 +26,16 @@ function Step({ done, title, children }: { done: boolean; title: string; childre
   const Mark = done ? CircleCheck : CircleDashed
   return (
     <li className="flex gap-3 py-5">
-      <Mark aria-hidden className={done ? "mt-0.5 size-6 shrink-0 text-good" : "mt-0.5 size-6 shrink-0 text-muted"} />
+      <Mark aria-hidden className={done ? "mt-0.5 size-6 shrink-0 text-good" : "mt-0.5 size-6 shrink-0 text-muted-foreground"} />
       <div>
-        <h2 className="font-medium">{title} <span className="ml-1 text-sm font-normal text-muted">{done ? "Done" : "Not done"}</span></h2>
-        <div className="mt-1 text-muted">{children}</div>
+        <h2 className="font-medium">{title} <span className="ml-1 text-sm font-normal text-muted-foreground">{done ? "Done" : "Not done"}</span></h2>
+        <div className="mt-1 text-muted-foreground">{children}</div>
       </div>
     </li>
   )
 }
 
-const inline = "text-accent underline underline-offset-2"
+const inline = "text-signal underline underline-offset-2"
 
 export function SetupPage() {
   const [list, keys, settings] = useQueries({ queries: [repos, modelKeys, agentSettings] })
@@ -49,7 +49,7 @@ export function SetupPage() {
       {!error && !steps && <RowsWaiting lines={["base", "base"]} row="py-5.5" action={false} />}
       {steps && (
         <>
-          <ol className="divide-y overflow-hidden rounded-xl border bg-raised [&>li]:px-4">
+          <ol className="divide-y overflow-hidden rounded-xl border bg-card [&>li]:px-4">
             <Step done={steps.installed} title="A repository it may work on">
               <Outside href={list.data.install_url}>Install the GitHub App</Outside> on at least one repository you can push to. <Link to="/repos" className={inline}>See your repositories</Link>
             </Step>
@@ -62,7 +62,7 @@ export function SetupPage() {
             </Step>
           </ol>
           {steps.installed && steps.key && steps.model && (
-            <div><Link to="/sessions/new" className={buttonLook({ look: "primary" })}>Start your first session</Link></div>
+            <div><Link to="/sessions/new" className={buttonVariants()}>Start your first session</Link></div>
           )}
         </>
       )}

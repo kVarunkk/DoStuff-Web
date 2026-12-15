@@ -2,9 +2,11 @@ import { useQueries, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Page } from "@/components/page"
 import { Button } from "@/components/ui/button"
-import { Field, Input, Select, Textarea } from "@/components/ui/field"
-import { DoneNote, ErrorNote } from "@/components/ui/notes"
-import { FieldBone, Waiting } from "@/components/ui/skeleton"
+import { Choice, FormField } from "@/components/form"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { DoneNote, ErrorNote } from "@/components/notes"
+import { FieldBone, Waiting } from "@/components/waiting"
 import { useAction } from "@/lib/action"
 import { api, sentence } from "@/lib/api"
 import { agentSettings, modelKeys } from "@/lib/queries"
@@ -66,38 +68,34 @@ function SettingsForm({ saved, providers, withKey }: { saved: AgentSettings; pro
   }
 
   return (
-    <form className="grid max-w-xl gap-6" onSubmit={(e) => {
+    <form noValidate className="grid max-w-xl gap-6" onSubmit={(e) => {
       e.preventDefault()
       void save()
     }}>
       <div className="grid gap-4 sm:grid-cols-[1fr_2fr] sm:items-start">
-        <Field label="Provider">
+        <FormField label="Provider">
           {(ids) => (
-            <Select {...ids} value={provider} onChange={(e) => setProvider(e.target.value)}>
-              {providers.map((one) => <option key={one} value={one}>{one}{withKey.includes(one) ? "" : " (no key yet)"}</option>)}
-            </Select>
+            <Choice {...ids} value={provider} onChange={setProvider} options={providers.map((one) => [one, withKey.includes(one) ? one : `${one} (no key yet)`] as const)} />
           )}
-        </Field>
-        <Field label="Model" help="The name the provider uses. A session can't start without one.">
+        </FormField>
+        <FormField label="Model" help="The name the provider uses. A session can't start without one.">
           {(ids) => <Input {...ids} value={name} maxLength={180} autoCapitalize="off" autoComplete="off" spellCheck={false} onChange={(e) => setName(e.target.value)} />}
-        </Field>
+        </FormField>
       </div>
-      <Field label="When the agent wants to do something" help={<span className="block min-h-10 lg:min-h-5">{MODES[mode].means}</span>}>
+      <FormField label="When the agent wants to do something" help={<span className="block min-h-10 lg:min-h-5">{MODES[mode].means}</span>}>
         {(ids) => (
-          <Select {...ids} value={mode} onChange={(e) => setMode(e.target.value as PermissionMode)}>
-            {(Object.keys(MODES) as PermissionMode[]).map((one) => <option key={one} value={one}>{MODES[one].name}</option>)}
-          </Select>
+          <Choice {...ids} value={mode} onChange={setMode} options={(Object.keys(MODES) as PermissionMode[]).map((one) => [one, MODES[one].name] as const)} />
         )}
-      </Field>
-      <Field label="Allow list" help="One pattern a line. What matches goes ahead without asking.">
+      </FormField>
+      <FormField label="Allow list" help="One pattern a line. What matches goes ahead without asking.">
         {(ids) => <Textarea {...ids} rows={5} value={allow} spellCheck={false} className="font-mono" onChange={(e) => setAllow(e.target.value)} />}
-      </Field>
-      <Field label="Most steps in one turn" help="Empty: the agent's own limit.">
-        {(ids) => <Input {...ids} type="number" min={1} max={10_000} value={turns} className="max-w-40" onChange={(e) => setTurns(e.target.value)} />}
-      </Field>
+      </FormField>
+      <FormField label="Most steps in one turn" help="Empty: the agent's own limit.">
+        {(ids) => <Input {...ids} inputMode="numeric" maxLength={5} autoComplete="off" value={turns} className="max-w-40" onChange={(e) => setTurns(e.target.value.replace(/\D/g, ""))} />}
+      </FormField>
       <ErrorNote>{problem}</ErrorNote>
       <DoneNote>{done}</DoneNote>
-      <div><Button type="submit" look="primary" busy={busy}>Save settings</Button></div>
+      <div><Button type="submit" busy={busy}>Save settings</Button></div>
     </form>
   )
 }

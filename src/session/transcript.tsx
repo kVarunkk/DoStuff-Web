@@ -7,6 +7,7 @@ import { LongText } from "@/components/long-text"
 import { Markdown } from "@/components/markdown"
 import { Outside } from "@/components/page"
 import { Button } from "@/components/ui/button"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { cn } from "@/lib/cn"
 import { cost, duration, oneLine, safeHref } from "@/lib/text"
 import { isBusy, STARTING, type Feed, type Item } from "./feed"
@@ -48,7 +49,7 @@ export function Transcript({ feed, ready }: { feed: Feed; ready: boolean }) {
         <div className="mx-auto max-w-3xl py-6">
           {!ready && <TranscriptWaiting />}
           {ready && first > 0 && (
-            <Button size="small" className="mb-4" onClick={() => {
+            <Button variant="outline" size="sm" className="mb-4" onClick={() => {
               heightBefore.current = box.current?.scrollHeight ?? null
               setPinned(Math.max(0, first - SHOWN))
             }}>
@@ -61,7 +62,7 @@ export function Transcript({ feed, ready }: { feed: Feed; ready: boolean }) {
         </div>
       </div>
       {!atEnd && (
-        <Button size="small" onClick={() => setPinned(null)} className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full shadow-md shadow-black/10">
+        <Button variant="outline" size="sm" onClick={() => setPinned(null)} className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full shadow-md shadow-black/10">
           <ArrowDown aria-hidden className="size-4" />Go to the latest
         </Button>
       )}
@@ -75,22 +76,22 @@ function Working({ feed }: { feed: Feed }) {
     : STARTING.includes(feed.status) ? "Sandbox starting…"
       : feed.open.length ? "Waiting for your answer" : "Working…"
   return (
-    <p className="mt-5 flex items-center gap-2.5 text-sm text-muted">
-      <span aria-hidden className="working-mark size-2 rounded-full bg-accent" />
+    <p className="mt-5 flex items-center gap-2.5 text-sm text-muted-foreground">
+      <span aria-hidden className="working-mark size-2 rounded-full bg-signal" />
       <span role="status">{word}</span>
       {feed.turnStartedAt !== null && <span aria-hidden className="tabular-nums">{duration((now - feed.turnStartedAt) / 1000)}</span>}
     </p>
   )
 }
 
-const NOTE = { plain: "text-muted", warn: "text-warn", bad: "text-bad" }
+const NOTE = { plain: "text-muted-foreground", warn: "text-warn", bad: "text-destructive" }
 const OUTCOME = { worked: "Worked", cancelled: "Cancelled", failed: "Turn failed" }
 
 const Step = memo(function Step({ item }: { item: Item }) {
   switch (item.kind) {
     case "prompt":
       return (
-        <li className="mt-9 ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-md bg-surface px-4 py-2.5 first:mt-0">
+        <li className="mt-9 ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-md bg-muted px-4 py-2.5 first:mt-0">
           <span className="sr-only">You asked: </span>
           <LongText text={item.text} className="[&_pre]:font-sans [&_pre]:text-[0.9375rem]" />
         </li>
@@ -99,7 +100,7 @@ const Step = memo(function Step({ item }: { item: Item }) {
       return (
         <li className="mt-5">
           <Markdown text={item.text} />
-          {item.interrupted && <p className="mt-1 text-sm text-muted">This reply was interrupted.</p>}
+          {item.interrupted && <p className="mt-1 text-sm text-muted-foreground">This reply was interrupted.</p>}
         </li>
       )
     case "tool":
@@ -116,15 +117,15 @@ const Step = memo(function Step({ item }: { item: Item }) {
       const href = safeHref(item.url)
       const name = `Pull request #${item.number}`
       return (
-        <li className="mt-4 flex items-center gap-2.5 rounded-xl border bg-raised px-4 py-3 text-sm">
+        <li className="mt-4 flex items-center gap-2.5 rounded-xl border bg-card px-4 py-3 text-sm">
           <GitPullRequest aria-hidden className="size-4 shrink-0 text-good" />
-          <span>          {href ? <Outside href={href} className="font-medium underline underline-offset-2">{name}</Outside> : name} is open.</span>
+          <span>{href ? <Outside href={href} className="font-medium underline underline-offset-2">{name}</Outside> : name} is open.</span>
         </li>
       )
     }
     case "done":
       return (
-        <li className="mt-4 text-xs text-muted">
+        <li className="mt-4 text-xs text-muted-foreground">
           {OUTCOME[item.outcome]}
           {item.seconds !== null && `${item.outcome === "worked" ? " for" : " after"} ${duration(item.seconds)}`}
           {item.usd !== null && `, ${cost(item.usd)}`}
@@ -139,26 +140,27 @@ const ICONS: [RegExp, LucideIcon][] = [
 ]
 
 function ToolStep({ item }: { item: Extract<Item, { kind: "tool" }> }) {
+  const [open, setOpen] = useState<boolean | null>(null) // until the reader chooses
   const opensItself = item.name === "ask_user" && item.result !== null // the answers are the whole point
   const rest = item.label.startsWith(item.name) ? item.label.slice(item.name.length) : item.label
   const argument = oneLine(rest.slice(0, 2000).replace(/^\(/, "").replace(/\)$/, ""))
   const Icon = ICONS.find(([names]) => names.test(item.name))?.[1] ?? Wrench
   return (
-    <li className="mt-0.5 [:not(:has(summary))+&]:mt-3">
-      <details className="group" open={opensItself || undefined}>
-        <summary className="-mx-2 flex list-none items-center gap-2.5 rounded-lg px-2 py-1 text-[0.8125rem] text-muted hover:bg-surface hover:text-foreground pointer-coarse:py-2 [&::-webkit-details-marker]:hidden">
-          <Icon aria-hidden className={cn("size-4 shrink-0", item.result === null && "working-mark text-accent")} />
+    <li data-tool className="mt-0.5 [:not([data-tool])+&]:mt-3">
+      <Collapsible open={open ?? opensItself} onOpenChange={setOpen}>
+        <CollapsibleTrigger className="group -mx-2 flex w-[calc(100%+1rem)] text-left items-center gap-2.5 rounded-lg px-2 py-1 text-[0.8125rem] text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:py-2">
+          <Icon aria-hidden className={cn("size-4 shrink-0", item.result === null && "working-mark text-signal")} />
           {item.agent && <span className="shrink-0">{oneLine(item.agent)}</span>}
           <span className="shrink-0 text-foreground">{oneLine(item.name)}</span>
           <span className="min-w-0 flex-1 truncate font-mono text-xs">{argument.slice(0, 300)}</span>
           {item.result === null && <span className="sr-only">(no result yet)</span>}
-          <ChevronRight aria-hidden className="size-3.5 shrink-0 transition-transform group-open:rotate-90" />
-        </summary>
-        <div className="mt-1 mb-2.5 grid gap-2 rounded-lg border bg-raised p-3 sm:ml-6.5">
+          <ChevronRight aria-hidden className="size-3.5 shrink-0 transition-transform group-data-panel-open:rotate-90" />
+        </CollapsibleTrigger>
+        <CollapsibleContent className="mt-1 mb-2.5 grid gap-2 rounded-lg border bg-card p-3 sm:ml-6.5">
           {argument.length > 60 && <LongText text={item.label} className="border-b pb-2" />}
-          {item.result === null ? <p className="text-sm text-muted">No result yet.</p> : <LongText text={item.result || "(no output)"} />}
-        </div>
-      </details>
+          {item.result === null ? <p className="text-sm text-muted-foreground">No result yet.</p> : <LongText text={item.result || "(no output)"} />}
+        </CollapsibleContent>
+      </Collapsible>
     </li>
   )
 }

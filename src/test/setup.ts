@@ -10,6 +10,8 @@ afterEach(() => {
   sessionStorage.clear()
 })
 
-// jsdom has the element but not its methods
-HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true }
-HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false }
+// jsdom has no layout, so it lacks these
+Element.prototype.getAnimations ??= () => []
+Element.prototype.scrollIntoView ??= () => {}
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} }
+globalThis.PointerEvent ??= MouseEvent as typeof PointerEvent

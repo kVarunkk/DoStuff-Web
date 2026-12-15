@@ -13,7 +13,7 @@ export function LongText({ text, className }: { text: string; className?: string
     <div className={className}>
       <pre className="font-mono text-xs leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{text.slice(0, shown)}</pre>
       {rest > 0 && (
-        <Button size="small" className={cn("mt-2")} onClick={() => setShown(shown * 4)}>
+        <Button variant="outline" size="sm" className={cn("mt-2")} onClick={() => setShown(shown * 4)}>
           Show more ({count(rest)} characters left)
         </Button>
       )}

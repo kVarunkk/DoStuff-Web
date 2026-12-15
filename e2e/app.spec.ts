@@ -18,7 +18,8 @@ test("from signing in to a pull request, all in the browser", async ({ page, log
   await expect(page.getByText(/openai accepted the key/)).toBeVisible()
 
   await page.getByRole("link", { name: "Agent", exact: true }).click()
-  await page.getByLabel("Provider").selectOption("openai")
+  await page.getByLabel("Provider").click()
+  await page.getByRole("option", { name: "openai" }).click()
   await page.getByLabel("Model").fill("gpt-4o-mini")
   await page.getByRole("button", { name: "Save settings" }).click()
   await expect(page.getByText("Saved. New sessions use it.")).toBeVisible()
@@ -66,7 +67,7 @@ test("questions: an approval, a batch and ask_user, then a follow-up", async ({ 
 
   await page.getByRole("textbox", { name: "Message" }).fill("now ask")
   await page.getByRole("button", { name: "Send" }).click()
-  await page.getByLabel("SQLite").check()
+  await page.getByRole("radio", { name: "SQLite" }).click()
   await page.getByLabel("Answer to: What should it be called?").fill("notes")
   await page.getByRole("button", { name: "Send answers" }).click()
   await expect(transcript(page).getByText("You chose SQLite and notes.")).toBeVisible()
@@ -99,7 +100,7 @@ test("a connection that breaks in the middle of a turn loses nothing and repeats
   }
   await expect(transcript(page).getByText("Counted to 60.")).toBeVisible({ timeout: 30_000 })
   expect(sockets.length).toBeGreaterThanOrEqual(4)
-  const steps = await transcript(page).locator("summary").allInnerTexts()
+  const steps = await transcript(page).locator("[data-slot=collapsible-trigger]").allInnerTexts()
   expect(steps.map((text) => Number(/step (\d+)/.exec(text)?.[1]))).toEqual(Array.from({ length: 60 }, (_, i) => i + 1))
   await page.reload()
   await expect(transcript(page).getByText("Counted to 60.")).toHaveCount(1)
@@ -116,13 +117,13 @@ test("cancel gives back what was queued, stop asks, and a message starts it agai
   await expect(page.getByRole("textbox", { name: "Message" })).toHaveValue("and then this")
 
   await page.getByRole("button", { name: "Stop session" }).click()
-  await page.getByRole("dialog").getByRole("button", { name: "Stop session" }).click()
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stop session" }).click()
   await expect(page.getByText("A message starts a new sandbox on the saved branch.")).toBeVisible()
   await page.getByRole("button", { name: "Send" }).click()
   await expect(transcript(page).getByText("Done. GET /health now answers 200.")).toBeVisible()
 
   await page.getByRole("button", { name: "Stop session" }).click()
-  await page.getByRole("dialog").getByRole("button", { name: "Stop session" }).click()
+  await page.getByRole("alertdialog").getByRole("button", { name: "Stop session" }).click()
   await expect(page.getByText("A message starts a new sandbox on the saved branch.")).toBeVisible()
   await page.goto("/")
   await page.getByRole("button", { name: "Delete a long one" }).click()
@@ -215,8 +216,9 @@ test("text nobody vouches for never runs, and the page stays usable", async ({ p
   await ready(page)
   await startSession(page, login, "untrusted <img src=x onerror=window.hacked=1>")
   await expect(transcript(page).getByText(/^Worked for/)).toBeVisible()
-  for (const tool of await transcript(page).locator("summary").all()) await tool.click()
-  await page.getByRole("button", { name: /^Changes/ }).click()
+  for (const tool of await transcript(page).locator("[data-slot=collapsible-trigger]").all()) await tool.click()
+  await page.goto(`${page.url()}?view=files`)
+  await expect(page.getByRole("region", { name: "Changed files" }).getByText(/No changes yet|onerror/).first()).toBeVisible()
   await page.goto("/memory")
   await expect(page.getByRole("heading", { name: "Facts (1)" })).toBeVisible()
   await page.goto("/")
@@ -364,9 +366,9 @@ test("with the keyboard alone", async ({ page, login, browserName }) => {
   await expect(page.getByRole("textbox", { name: "Message" })).toBeFocused()
   await tabTo(/^Stop session/, "Shift+Tab")
   await page.keyboard.press("Enter")
-  await expect(page.getByRole("dialog")).toBeVisible()
+  await expect(page.getByRole("alertdialog")).toBeVisible()
   await page.keyboard.press("Escape")
-  await expect(page.getByRole("dialog")).toBeHidden()
+  await expect(page.getByRole("alertdialog")).toBeHidden()
 })
 
 async function expectAccessible(page: Page, where: string) {

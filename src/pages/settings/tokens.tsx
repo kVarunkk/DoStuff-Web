@@ -2,10 +2,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Page } from "@/components/page"
 import { Button } from "@/components/ui/button"
-import { Confirm } from "@/components/ui/confirm"
-import { Field, Input } from "@/components/ui/field"
-import { ErrorNote } from "@/components/ui/notes"
-import { RowsWaiting } from "@/components/ui/skeleton"
+import { Confirm } from "@/components/confirm"
+import { FormField } from "@/components/form"
+import { Input } from "@/components/ui/input"
+import { ErrorNote } from "@/components/notes"
+import { RowsWaiting } from "@/components/waiting"
 import { useAction } from "@/lib/action"
 import { api, segment, sentence } from "@/lib/api"
 import { tokens } from "@/lib/queries"
@@ -31,18 +32,18 @@ export function TokensPage() {
         <h2 id="tokens-title" className="text-sm font-semibold">Everything signed in as you</h2>
         {list.error && <ErrorNote className="mt-3">{sentence(list.error)}</ErrorNote>}
         {list.isPending && <RowsWaiting className="mt-3" lines={["base", "sm"]} />}
-        <ul className="mt-3 empty:hidden divide-y overflow-hidden rounded-xl border bg-raised [&>li]:px-4">
+        <ul className="mt-3 empty:hidden divide-y overflow-hidden rounded-xl border bg-card [&>li]:px-4">
           {list.data?.map((token) => (
             <li key={token.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="min-w-0">
                 <p className="font-medium [overflow-wrap:anywhere]">{nameOf(token)}</p>
-                <p className="text-sm text-muted">
+                <p className="text-sm text-muted-foreground">
                   {KIND[token.kind]}, ends in <span className="font-mono">{token.last4}</span>. Made {day(token.created_at)}, {token.last_used_at ? `last used ${age(token.last_used_at)}` : "never used"}{token.expires_at && `, expires ${day(token.expires_at)}`}.
                 </p>
               </div>
               {token.current
-                ? <span className="text-sm text-muted">Sign out to end it</span>
-                : <Button size="small" look="danger" aria-label={`Revoke ${nameOf(token)}, ending in ${token.last4}`} onClick={() => setRevoking(token)}>Revoke</Button>}
+                ? <span className="text-sm text-muted-foreground">Sign out to end it</span>
+                : <Button size="sm" variant="destructive" aria-label={`Revoke ${nameOf(token)}, ending in ${token.last4}`} onClick={() => setRevoking(token)}>Revoke</Button>}
             </li>
           ))}
         </ul>
@@ -64,7 +65,7 @@ function CreateForm({ onMade }: { onMade: (token: { name: string; token: string 
   const [days, setDays] = useState("90")
   const { busy, problem, run } = useAction()
   return (
-    <form className="grid max-w-xl gap-4" onSubmit={(e) => {
+    <form noValidate className="grid max-w-xl gap-4" onSubmit={(e) => {
       e.preventDefault()
       void run(async () => {
         const { token } = await api<{ token: string }>("POST", "/me/tokens", { body: { name: name.trim(), expires_in_days: Number(days) } })
@@ -72,15 +73,15 @@ function CreateForm({ onMade }: { onMade: (token: { name: string; token: string 
       })
     }}>
       <div className="grid gap-4 sm:grid-cols-[2fr_1fr] sm:items-start">
-        <Field label="Name" help="What will use it, such as “nightly build”.">
+        <FormField label="Name" help="What will use it, such as “nightly build”.">
           {(ids) => <Input {...ids} required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />}
-        </Field>
-        <Field label="Days until it expires">
-          {(ids) => <Input {...ids} type="number" required min={1} max={365} value={days} onChange={(e) => setDays(e.target.value)} />}
-        </Field>
+        </FormField>
+        <FormField label="Days until it expires">
+          {(ids) => <Input {...ids} inputMode="numeric" required maxLength={3} autoComplete="off" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} />}
+        </FormField>
       </div>
       <ErrorNote>{problem}</ErrorNote>
-      <div><Button type="submit" look="primary" busy={busy} disabled={!name.trim()}>Create token</Button></div>
+      <div><Button type="submit" busy={busy} disabled={!name.trim() || Number(days) < 1 || Number(days) > 365}>Create token</Button></div>
     </form>
   )
 }
@@ -88,15 +89,15 @@ function CreateForm({ onMade }: { onMade: (token: { name: string; token: string 
 function NewToken({ name, token, onClose }: { name: string; token: string; onClose: () => void }) {
   const [copied, setCopied] = useState("")
   return (
-    <section aria-labelledby="new-token" className="max-w-xl rounded-xl border border-accent/60 bg-accent-wash p-4">
+    <section aria-labelledby="new-token" className="max-w-xl rounded-xl border border-signal/60 bg-signal-wash p-4">
       <h2 id="new-token" className="font-semibold">Copy “{name}” now. It is shown once.</h2>
       <div className="mt-3 flex gap-2">
         <Input readOnly aria-label="The new token" value={token} autoComplete="off" className="font-mono" onFocus={(e) => e.target.select()} />
-        <Button look="primary" onClick={() => {
+        <Button onClick={() => {
           navigator.clipboard.writeText(token).then(() => setCopied("Copied"), () => setCopied("Select it and copy"))
         }}>{copied || "Copy"}</Button>
       </div>
-      <Button className="mt-3" onClick={onClose}>I've copied it</Button>
+      <Button variant="outline" className="mt-3" onClick={onClose}>I've copied it</Button>
     </section>
   )
 }

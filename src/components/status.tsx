@@ -2,12 +2,12 @@ import { cn } from "@/lib/cn"
 import type { SessionStatus } from "@/lib/types"
 
 const LOOK: Record<SessionStatus, { word: string; dot: string }> = {
-  queued: { word: "Queued", dot: "border-[1.5px] border-muted" },
-  starting: { word: "Starting", dot: "border-[1.5px] border-accent working-mark" },
-  running: { word: "Working", dot: "bg-accent working-mark" },
+  queued: { word: "Queued", dot: "border-[1.5px] border-muted-foreground" },
+  starting: { word: "Starting", dot: "border-[1.5px] border-signal working-mark" },
+  running: { word: "Working", dot: "bg-signal working-mark" },
   idle: { word: "Ready", dot: "bg-good" },
-  stopped: { word: "Stopped", dot: "border-[1.5px] border-muted/60" },
-  failed: { word: "Failed", dot: "bg-bad" },
+  stopped: { word: "Stopped", dot: "border-[1.5px] border-muted-foreground/60" },
+  failed: { word: "Failed", dot: "bg-destructive" },
 }
 
 export const statusWord = (status: SessionStatus): string => LOOK[status]?.word ?? status

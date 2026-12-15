@@ -1,7 +1,7 @@
 import { useSearchParams } from "react-router"
 import { usePageTitle } from "@/components/page"
-import { buttonLook } from "@/components/ui/button"
-import { ErrorNote } from "@/components/ui/notes"
+import { buttonVariants } from "@/components/ui/button"
+import { ErrorNote } from "@/components/notes"
 import { signInUrl } from "@/lib/api"
 
 const REASONS: Record<string, string> = {
@@ -16,7 +16,7 @@ function Welcome({ problem, children }: { problem?: string; children: React.Reac
       <img src="/icon.svg" alt="" className="size-12" />
       {children}
       <ErrorNote className="mt-5">{problem}</ErrorNote>
-      <a href={signInUrl("/")} className={buttonLook({ look: "primary", className: "mt-6 min-h-11 px-5 text-base" })}>
+      <a href={signInUrl("/")} className={buttonVariants({ className: "mt-6 min-h-11 px-5 text-base" })}>
         {problem ? "Try again with GitHub" : "Sign in with GitHub"}
       </a>
     </main>
@@ -29,7 +29,7 @@ export function SignInPage() {
   return (
     <Welcome>
       <h1 className="mt-5 text-3xl font-semibold">Give dostuff a task and a repository</h1>
-      <p className="mt-3 max-w-[60ch] text-muted">
+      <p className="mt-3 max-w-[60ch] text-muted-foreground">
         It works in its own sandbox, on its own branch. Watch it here or from your terminal, answer when it asks, and open the pull request when you like the result.
       </p>
     </Welcome>
@@ -43,7 +43,7 @@ export function SignedOutPage() {
   return (
     <Welcome problem={code ? REASONS[code] ?? "The sign-in didn't work." : undefined}>
       <h1 className="mt-5 text-3xl font-semibold">{code ? "You aren't signed in" : "You're signed out"}</h1>
-      {!code && <p className="mt-3 text-muted">Sessions that were running keep running.</p>}
+      {!code && <p className="mt-3 text-muted-foreground">Sessions that were running keep running.</p>}
     </Welcome>
   )
 }

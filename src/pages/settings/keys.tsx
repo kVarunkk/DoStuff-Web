@@ -3,9 +3,9 @@ import { useState } from "react"
 import { Page } from "@/components/page"
 import { SecretInput } from "@/components/secret-input"
 import { Button } from "@/components/ui/button"
-import { Confirm } from "@/components/ui/confirm"
-import { DoneNote, ErrorNote } from "@/components/ui/notes"
-import { RowsWaiting } from "@/components/ui/skeleton"
+import { Confirm } from "@/components/confirm"
+import { DoneNote, ErrorNote } from "@/components/notes"
+import { RowsWaiting } from "@/components/waiting"
 import { useAction } from "@/lib/action"
 import { api, segment, sentence } from "@/lib/api"
 import { modelKeys } from "@/lib/queries"
@@ -20,7 +20,7 @@ export function KeysPage() {
       {list.error && <ErrorNote>{sentence(list.error)}</ErrorNote>}
       {list.isPending && <RowsWaiting rows={4} lines={["base", "sm"]} row="py-4" />}
       {list.data && (
-        <ul className="divide-y overflow-hidden rounded-xl border bg-raised [&>li]:px-4">
+        <ul className="divide-y overflow-hidden rounded-xl border bg-card [&>li]:px-4">
           {list.data.providers.map((provider) => (
             <Provider key={provider} provider={provider} stored={list.data.keys.find((key) => key.provider === provider)} />
           ))}
@@ -57,25 +57,25 @@ function Provider({ provider, stored }: { provider: string; stored: ModelKey | u
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-medium">{provider}</h2>
-          <p className="text-sm text-muted">{stored ? <>Stored, ends in <span className="font-mono">{stored.last4}</span>, since {day(stored.updated_at)}</> : "Not stored"}</p>
+          <p className="text-sm text-muted-foreground">{stored ? <>Stored, ends in <span className="font-mono">{stored.last4}</span>, since {day(stored.updated_at)}</> : "Not stored"}</p>
         </div>
         <div className="flex gap-2">
-          <Button size="small" aria-expanded={open} aria-label={stored ? `Replace the ${provider} key` : `Add key for ${provider}`} onClick={() => {
+          <Button variant="outline" size="sm" aria-expanded={open} aria-label={stored ? `Replace the ${provider} key` : `Add key for ${provider}`} onClick={() => {
             setOpen(!open)
             setDone("")
             secret.take()
             clear()
           }}>{stored ? "Replace" : "Add key"}</Button>
-          {stored && <Button size="small" look="quiet" aria-label={`Delete the ${provider} key`} onClick={() => setDeleting(true)}>Delete</Button>}
+          {stored && <Button size="sm" variant="ghost" aria-label={`Delete the ${provider} key`} onClick={() => setDeleting(true)}>Delete</Button>}
         </div>
       </div>
       {open && (
-        <form className="mt-3 grid max-w-lg gap-3" onSubmit={(e) => {
+        <form noValidate className="mt-3 grid max-w-lg gap-3" onSubmit={(e) => {
           e.preventDefault()
           void save()
         }}>
           <SecretInput label={`API key for ${provider}`} secret={secret} />
-          <div><Button type="submit" look="primary" busy={busy} disabled={!secret.value.trim()}>Save key</Button></div>
+          <div><Button type="submit" busy={busy} disabled={!secret.value.trim()}>Save key</Button></div>
         </form>
       )}
       <ErrorNote className="mt-3">{problem}</ErrorNote>
