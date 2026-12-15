@@ -43,7 +43,8 @@ npm run e2e                                   # Chromium, Firefox and WebKit aga
 $env:E2E_FRONT = "caddy"; npm run e2e         # the same against the production build behind Caddy, in Docker
 ```
 
-Playwright starts and stops the servers itself (ports 8100 and 5180).
+Playwright starts the servers itself (ports 8100 and 5180). On Windows it can't stop the containers; the next run replaces
+them, or: `docker rm -f dostuff-serve-fake-8100 dostuff-web-e2e`.
 
 ## Production
 
