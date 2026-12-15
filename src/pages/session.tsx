@@ -106,10 +106,12 @@ function LiveSession({ session }: { session: SessionDetail }) {
               <GitPullRequest aria-hidden className="size-4" /><span className="max-sm:hidden">Open pull request</span>
             </Button>
           )}
-          <Button size="small" aria-pressed={showFiles} className="aria-pressed:bg-surface"
-            onClick={() => setQuery(showFiles ? {} : { view: "files" }, { replace: true })}>
-            <FileDiff aria-hidden className="size-4" /><span className="max-sm:sr-only">Changes</span><span className="min-w-5 text-muted tabular-nums">{files.data ? changed : ""}</span>
-          </Button>
+          {changed > 0 && (
+            <Button size="small" aria-pressed={showFiles} className="aria-pressed:bg-surface"
+              onClick={() => setQuery(showFiles ? {} : { view: "files" }, { replace: true })}>
+              <FileDiff aria-hidden className="size-4" /><span className="max-sm:sr-only">Changes</span><span className="text-muted tabular-nums">{changed}</span>
+            </Button>
+          )}
           {ENDED.includes(feed.status) ? <span aria-hidden className="size-8 pointer-coarse:size-10" /> : (
             <Button size="icon" look="quiet" aria-label="Stop session" title="Stop session" onClick={() => setAsking("stop")}><Power aria-hidden className="size-4" /></Button>
           )}

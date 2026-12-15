@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { SessionDetail, Workspace } from "@/lib/types"
@@ -195,6 +195,15 @@ describe("changed files", () => {
     expect(await panel.findByText(/too large/)).toBeInTheDocument()
     expect(panel.getByText(/There are more on the branch/)).toBeInTheDocument()
     expect(server.of("GET /sessions/s1/workspace/diff")).toHaveLength(3)
+  })
+
+  it("has a button only when there are some", async () => {
+    await live({}, { "GET /sessions/s1/workspace": { ...SPACE, files: [] } })
+    await waitFor(() => expect(screen.getByRole("button", { name: "Stop session" })).toBeInTheDocument())
+    expect(screen.queryByRole("button", { name: /^Changes/ })).not.toBeInTheDocument()
+    cleanup()
+    await live({}, { "GET /sessions/s1/workspace": { ...SPACE, files } })
+    expect(await screen.findByRole("button", { name: `Changes ${files.length}` })).toBeInTheDocument()
   })
 
   it("is an empty state before the first change", async () => {
